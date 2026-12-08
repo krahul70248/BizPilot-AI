@@ -1,2 +1,166 @@
-# BizPilot-AI
-Retail decision intelligence with demand forecasting, inventory optimization and a Gemini-powered business assistant.
+# BizPilot AI
+
+Retail decision intelligence for small businesses.
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi)
+![SQLite](https://img.shields.io/badge/SQLite-storage-003B57?logo=sqlite)
+![Gemini](https://img.shields.io/badge/Gemini-optional%20assistant-4285F4)
+
+## Why this project?
+
+A retailer might know how much was sold yesterday but still struggle to decide what to buy tomorrow. BizPilot combines transaction analytics, demand forecasts, stock coverage and supplier lead times to turn sales records into a practical purchase plan. The assistant explains those calculations rather than asking an LLM to invent financial figures.
+
+## What it does
+
+- **Sales dashboard:** last 30 days of revenue, gross profit and margin, plus a 14-day revenue forecast.
+- **Replenishment:** stock coverage, urgent items, estimated order quantities and purchase costs.
+- **Cash-constrained planning:** prioritize the earliest projected stockouts within a given buying budget.
+- **Market basket analysis:** support and lift for product associations; potential bundles to test.
+- **Gemini assistant:** ask questions in natural language about calculated metrics. Explicit opt-in is required; raw transaction rows and order IDs are not sent to Gemini.
+- **Data workspace:** validated CSV import, sample data, SQLite save/load, report and purchase-plan exports.
+
+The application also works in offline mode without a Gemini key. Forecasts are estimates, not guarantees. No purchase orders are sent automatically.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[CSV or sample data] --> B[Browser dashboard]
+    B --> C[FastAPI]
+    C --> D[(SQLite)]
+    D --> E[Analytics engine]
+    E --> F[Forecast and budget plans]
+    E --> G[Aggregated context]
+    G --> H[Gemini API]
+    H --> B
+    F --> B
+```
+
+The browser dashboard supports local calculations, while the Python backend independently computes metrics from saved transactions for its API and Gemini context.
+
+## Run locally
+
+Requirements: Python 3.12, Git, and an optional Gemini API key.
+
+```bash
+git clone https://github.com/krahul70248/BizPilot-AI.git
+cd BizPilot-AI
+python -m venv .venv
+```
+
+Activate the environment in Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+On macOS or Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Copy `.env.example` to `.env` and optionally configure:
+
+```dotenv
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-3.8-flash
+```
+
+Get a key from [Google AI Studio](https://aistudio.google.com/apikey). Select a model your account supports. Never commit the real key.
+
+```bash
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000. Interactive API documentation: http://127.0.0.1:8000/docs.
+
+To try Gemini, open **Business assistant**, enable Gemini sharing, and submit a question. Without a key the offline assistant remains available.
+
+### Docker
+
+```bash
+docker build -t bizpilot-ai .
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v bizpilot-data:/app/data bizpilot-ai
+```
+
+## Input data
+
+Download a sample from Data workspace or import a CSV with these columns:
+
+```csv
+date,product,units,price,cost,stock,order_id
+2026-12-01,Rice 5 kg,3,340,280,18,A001
+2026-12-01,Cooking oil 1 L,2,155,119,30,A001
+```
+
+- Prices and costs are per unit in INR.
+- Dates use ISO format. Missing calendar days are treated as zero sales.
+- Stock means current units on hand; the newest record per product is used.
+- Order IDs identify transactions within each date.
+- The demo dataset is synthetic. Import up to 50,000 rows spanning at most 730 days.
+
+## Forecasting and decision logic
+
+Daily demand is estimated with ordinary least squares over up to 56 days, plus an average weekday residual to capture weekly seasonality. A chronological holdout measures MAE on up to seven recent days; short histories may not support evaluation.
+
+Reorder units = max(0, ceil(forecast demand during lead time + safety days - stock on hand)).
+
+The budget planner greedily allocates available cash to products with the shortest estimated stock coverage. It is a transparent heuristic, not a globally optimal profit-maximization solver. Gross profit excludes overhead, tax and rent. Bundle associations indicate correlation, not causation.
+
+## API
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Check server and Gemini configuration |
+| GET | `/api/dataset` | Read saved transactions |
+| PUT | `/api/dataset` | Validate and replace dataset |
+| GET | `/api/analytics` | Business metrics and forecasts |
+| GET | `/api/budget?amount=10000` | Budget-limited reorder plan |
+| POST | `/api/assistant` | Gemini answer with explicit sharing consent |
+
+## Project layout
+
+```text
+backend/
+  main.py         FastAPI routes, validation, SQLite
+  analytics.py    Forecasting, inventory and budget logic
+  gemini.py       Server-side Gemini REST adapter
+frontend/
+  index.html      Dashboard shell
+  style.css       Responsive interface
+  app.js          Analysis views and API client
+tests/
+  test_api.py             API and analytics tests
+  analytics.test.cjs      Browser analytics and rendering smoke tests
+.github/workflows/test.yml
+Dockerfile
+requirements.txt
+.env.example
+```
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+node tests/analytics.test.cjs
+```
+
+The Gemini adapter is mocked during automated tests, so tests do not require a key or paid requests. A real API response depends on configured credentials, model availability and quota.
+
+## Scope and next steps
+
+This is a functional single-business prototype intended for local use. SQLite stores one dataset; saving or querying Gemini replaces that dataset with the currently loaded one. It does not currently support authentication, concurrent tenants, tax accounting, supplier integration or automatic orders. Before a public production deployment, add authentication, tenant isolation, rate limiting, backups and monitoring.
+
+Model improvements could include rolling backtests, intermittent-demand forecasting and cost-sensitive optimization. The static browser-only preview is separate from this full-stack repository.
+
+## Author
+
+Rahul Kumar · [GitHub](https://github.com/krahul70248)
