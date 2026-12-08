@@ -83,3 +83,9 @@
 - Added consent-gated Gemini growth advisor and links to existing business, team, investor and merchant workflows.
 - Added non-billing plan preference. No automatic charges or background automation.
 - Tested new backend and frontend rendering, retained existing regression suites. Actual external provider and browser validation remain separate launch gates.
+
+## 9.1 — Pilot safety
+- Added anonymous welcome and sign-in entry, redacted health details, bounded streamed JSON parsing, D1-backed Gemini request budgets and sandbox owner gate.
+- Verified local desktop growth rule creation and pause; regression suite passed.
+- Documented provider onboarding, separate SaaS billing and pilot launch gates.
+- Actual provider test, independent security review and public pilot access remain pending.

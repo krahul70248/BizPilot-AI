@@ -142,3 +142,16 @@ assert.equal((await j('/api/launch','GET',undefined,'other')).preference.plan,'S
 assert.equal((await call('/api/launch/advice','POST',{consent:false})).status,400);
 assert.equal((await call('/api/launch','GET',undefined,null)).status,401);
 console.log('9.0: scoped automation rules, preview/append deduplication, plan preference and consent checks passed.');
+const public91=await call('/','GET',undefined,null);assert.equal(public91.status,200);assert.match(await public91.text(),/Sign in to your workspace/);
+assert.deepEqual(await j('/api/health','GET',undefined,null),{status:'ok'});
+assert.equal((await call('/api/launch','GET',undefined,null)).status,401);
+env.GEMINI_API_KEY='mock-only';let calls91=0;
+globalThis.fetch=async()=>{calls91++;return Response.json({candidates:[{content:{parts:[{text:'HELLO'}]}}]})};
+for(let i=0;i<12;i++)assert.equal((await j('/api/global/gemini-test','POST',{confirm:true},'rate-test')).ok,true);
+assert.equal((await j('/api/global/gemini-test','POST',{confirm:true},'rate-test')).ok,false);
+assert.equal(calls91,12);
+assert.equal((await j('/api/global/gemini-test','POST',{confirm:true},'another-rate-test')).ok,true);
+env.RAZORPAY_KEY_ID='rzp_test_mock';env.RAZORPAY_KEY_SECRET='mock-only';
+assert.equal((await j('/api/payments','GET',undefined,'other')).configured,false);
+assert.equal((await call('/api/payments','POST',{amount:100,description:'test'},'other')).status,503);
+console.log('9.1: anonymous landing, redacted health, per-owner AI budget, sandbox merchant gate passed.');

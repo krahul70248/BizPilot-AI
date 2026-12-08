@@ -1,6 +1,18 @@
-# BizPilot AI 9.0
+# BizPilot AI 9.1
 
 Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+
+## 9.1 — Pilot safety and launch preparation
+
+- Anonymous welcome page with platform sign-in; all business APIs require authenticated identity.
+- Anonymous health endpoint does not disclose configured integrations.
+- Streaming JSON body size limits and content-type checks.
+- Per-identity Gemini budget of 12 calls per rolling hour; global budget of 100 calls per rolling hour. Attempts are reserved atomically in D1 before external calls; provider errors count against the budget.
+- Sandbox merchant credentials are restricted to the configured owner and business in the hosted database environment.
+- Local desktop browser test confirmed Growth Workspace rule creation and pause.
+- Private rollout retained pending independent security review, real provider verification and public audience approval.
+
+See [pilot launch checklist](docs/pilot-launch.md).
 
 ## 9.0 — Growth workspace
 

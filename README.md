@@ -1,4 +1,4 @@
-# BizPilot AI 9.0 — Adaptive Business Intelligence OS
+# BizPilot AI 9.1 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar.**
 
@@ -6,7 +6,12 @@
 
 BizPilot AI changes operational KPIs, data-entry workflows and business actions based on the selected industry. It combines real recorded metrics with Gemini-assisted decisions, sales analytics, CRM, cash and billing tools in a private workspace.
 
-[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [9.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [9.1 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+
+## What's new in 9.1
+- Secure sign-in welcome page, anonymous health redaction, bounded JSON parsing, AI usage limits, and sandbox merchant scope.
+- Desktop browser QA of growth rule create/pause and full automated regression suite passed.
+- [Pilot launch checklist](v6/docs/pilot-launch.md): real provider verification, independent security review and public pilot remain gates.
 
 ## What's new in 9.0
 - Growth workspace with actual-record review rules, pause/resume and consent-gated Gemini growth advice.

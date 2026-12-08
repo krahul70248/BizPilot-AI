@@ -27,7 +27,7 @@ function cleanCash(b){
 }
 
 
-async function body(request){if(Number(request.headers.get('content-length'))>8e6)throw Error('Request exceeds 8 MB');const raw=await request.text();if(raw.length>8e6)throw Error('Request exceeds 8 MB');return JSON.parse(raw)}
+async function body(request){if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))throw Error('JSON content type required');if(Number(request.headers.get('content-length'))>8e6)throw Error('Request exceeds 8 MB');const reader=request.body?.getReader();if(!reader)throw Error('JSON body required');let bytes=0;const decoder=new TextDecoder();let raw='';try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>8e6){await reader.cancel();throw Error('Request exceeds 8 MB')}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();return JSON.parse(raw)}finally{reader.releaseLock()}}
 function validate(rows){
   if(!Array.isArray(rows)||!rows.length||rows.length>50000)throw Error('Use 1–50,000 rows');
   const products=new Set(),baskets=new Map();
@@ -45,6 +45,7 @@ function validate(rows){
 function settings(lead=7,safety=3){lead=Number(lead);safety=Number(safety);if(!Number.isInteger(lead)||lead<1||lead>30||!Number.isInteger(safety)||safety<0||safety>30)throw Error('Invalid lead or safety days');return [lead,safety]}
 function budget(a,amount){if(!Number.isFinite(amount)||amount<0||amount>1e9)throw Error('Invalid purchase budget');let remaining=amount;const plan=[];for(const p of a.items){if(!p.reorder)continue;const affordable=p.cost?Math.min(p.reorder,Math.floor(remaining/p.cost)):p.reorder;const spend=affordable*p.cost;remaining=Math.max(0,remaining-spend);plan.push({product:p.name,recommended:p.reorder,affordable,spend});}return {budget:amount,spent:amount-remaining,remaining,plan}}
 async function generate(env,payload){
+  if(env.DB&&env.AI_OWNER){const result=await env.DB.prepare("INSERT INTO security_events(id,owner,business,action) SELECT ?,?,'global','ai_request' WHERE (SELECT COUNT(*) FROM security_events WHERE owner=? AND action='ai_request' AND created_at >= datetime('now','-1 hour')) < 12 AND (SELECT COUNT(*) FROM security_events WHERE action='ai_request' AND created_at >= datetime('now','-1 hour')) < 100").bind(crypto.randomUUID(),env.AI_OWNER,env.AI_OWNER).run();if(result.meta.changes!==1)throw Error('AI request limit reached; try again later')}
   const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';
   if(!/^[\w.-]+$/.test(model))throw Error('Invalid model');
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
@@ -65,12 +66,13 @@ async function scanInvoice(env,b){
 }
 async function handleRequest(request,env){
   const url=new URL(request.url),path=url.pathname,method=request.method;
-  if(!path.startsWith('/api/')){const asset=ASSETS[path==='/'?'/index.html':path];return asset&&method==='GET'?new Response(asset[1],{headers:{'Content-Type':asset[0],'X-Content-Type-Options':'nosniff','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer'}}):new Response('Not found',{status:404})}
+  if(!path.startsWith('/api/')){if(path==='/'&&method==='GET'&&!await ownerPrefix(request)){return new Response(ASSETS['/welcome.html'][1],{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'none'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"}})}const asset=ASSETS[path==='/'?'/index.html':path];return asset&&method==='GET'?new Response(asset[1],{headers:{'Content-Type':asset[0],'X-Content-Type-Options':'nosniff','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer'}}):new Response('Not found',{status:404})}
   if(method!=='GET'&&request.headers.get('Origin')!==url.origin)return fail('Same-origin request required',403);
   try{
-    if(path==='/api/health'&&method==='GET')return json({status:'ok',gemini_configured:!!env.GEMINI_API_KEY,payment_test_configured:paymentReady(env),database_configured:!!env.DB});
     const prefix=await ownerPrefix(request);
+    if(path==='/api/health'&&method==='GET')return json(prefix?{status:'ok',gemini_configured:!!env.GEMINI_API_KEY,payment_test_configured:paymentReady(env),database_configured:!!env.DB}:{status:'ok'});
     if(!prefix)return fail('Sign in to access your business data',401);
+    env={...env,AI_OWNER:prefix};
     if(path.startsWith('/api/team/')){const response=await memberApi(path,method,request,env,prefix);return response||fail('Not found',404)}
     if(path==='/api/businesses'&&method==='GET')return json({businesses:await businessList(env,prefix)});
     if(path==='/api/businesses'&&method==='POST'){
@@ -101,9 +103,9 @@ async function handleRequest(request,env){
       if(entries.length>=5000)return fail('Ledger limit reached; export before continuing');
       entries.push(b);await env.BUCKET.put(scope+'cash.json',JSON.stringify(entries));return json({entry:b});
     }
-    if(path==='/api/payments'&&method==='GET')return json({configured:paymentReady(env),mode:'test',links:await readJSON(env,scope+'payments.json',[])});
+    if(path==='/api/payments'&&method==='GET')return json({configured:(!env.DB||integrationAllowed(env,prefix,business))&&paymentReady(env),mode:'test',links:await readJSON(env,scope+'payments.json',[])});
     if(path==='/api/payments'&&method==='POST'){
-      if(!paymentReady(env))return fail('Razorpay test credentials not configured. No money can be collected.',503);
+      if(!paymentReady(env)||env.DB&&!integrationAllowed(env,prefix,business))return fail('Razorpay test credentials not configured for this business. No money can be collected.',503);
       const b=await body(request),amount=Number(b.amount),description=typeof b.description==='string'?b.description.trim():'';
       if(!Number.isFinite(amount)||amount<1||amount>100000||!description||description.length>100)return fail('Enter INR 1–100,000 and a description');
       const links=await readJSON(env,scope+'payments.json',[]);if(links.length>=30)return fail('Test link limit reached');
@@ -114,6 +116,7 @@ async function handleRequest(request,env){
       const link={id:v.id,amount:v.amount,currency:v.currency,description,url:v.short_url,status:v.status,mode:'test',reference_id};links.push(link);await env.BUCKET.put(scope+'payments.json',JSON.stringify(links));return json({link});
     }
     if(path==='/api/payments/status'&&method==='POST'){
+      if(env.DB&&!integrationAllowed(env,prefix,business))return fail('Merchant configuration required',403);
       const b=await body(request),links=await readJSON(env,scope+'payments.json',[]),link=links.find(x=>x.id===b.id);if(!link)return fail('Payment link not found',404);
       const v=await razor(env,'payment_links/'+link.id);if(v.id!==link.id||v.amount!==link.amount||v.currency!==link.currency||v.reference_id!==link.reference_id)return fail('Payment verification mismatch',502);
       link.status=v.status==='paid'&&v.amount_paid===link.amount?'paid':v.status==='paid'?'unverified':v.status;await env.BUCKET.put(scope+'payments.json',JSON.stringify(links));return json({link});
