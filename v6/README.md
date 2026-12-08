@@ -1,6 +1,13 @@
-# BizPilot AI 10.1
+# BizPilot AI 11.0
 
 Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+
+## 11.0 — Launch readiness checklist
+
+- Actual-record onboarding checklist with direct workspace shortcuts and explicit outstanding launch gates.
+- Non-destructive private operational export structure validation; validates sales rows, never restores or overwrites data.
+- Pilot privacy and responsible-use disclosure; not a finalized legal policy. Account deletion, full database recovery, independent security audit and live provider activation remain pending.
+- No public access expansion or automatic transactions.
 
 ## 10.1 — Payment workflow usability
 

@@ -66,6 +66,16 @@ async function readinessApi(path,method,request,env,scope,key,profile){
  const findings=readinessFindings(rows,cash,invoices,leads,today),appointments=await readJSON(env,scope+'appointments.json',[]);
  const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today),revenue=recent.reduce((s,r)=>s+r.units*r.price,0),cost=recent.reduce((s,r)=>s+r.units*r.cost,0);
  if(path==='/api/readiness'&&method==='GET')return json({findings,appointments,today,baseline:{revenue,cost,rows:recent.length},notice:'Review signals, not proof of fraud. No external actions.'});
+ if(path==='/api/readiness/checklist'&&method==='GET'){
+  const [ops,merchant,feedback]=await Promise.all([readJSON(env,scope+'operational_daily.json',[]),readJSON(env,scope+'merchant_hosted_links.json',[]),readJSON(env,scope+'pilot_feedback.json',[])]);
+  return json({steps:[{id:'profile',label:'Customize business profile',done:profile.name!=='My business'},{id:'sales',label:'Record actual sales',done:rows.length>0},{id:'operations',label:'Record daily operations',done:ops.length>0},{id:'billing',label:'Create an invoice',done:invoices.length>0},{id:'commerce',label:'Attach merchant checkout (unverified)',done:merchant.length>0},{id:'launch',label:'Record pilot feedback',done:feedback.length>0}],external:{payment:'Provider approval and verified live transaction required',security:'Independent audit pending',recovery:'Full database restore drill pending',legal:'Legal review pending'}});
+ }
+ if(path==='/api/readiness/export-check'&&method==='POST'){
+  const b=await body(request);if(b.confirm!==true||b.export?.format!=='bizpilot-operational-export-v1'||!b.export.records||typeof b.export.records!=='object')return fail('Select a BizPilot operational export and confirm local review');
+  const records=b.export.records,keys=Object.keys(records);if(keys.length!==list.length||keys.some(k=>!list.includes(k))||list.some(k=>!Array.isArray(records[k])))return fail('Export structure mismatch');
+  if(records['dataset.json'].length)validate(records['dataset.json']);
+  return json({valid:true,counts:Object.fromEntries(list.map(k=>[k,records[k].length])),notice:'Structure review only; no records restored and no guarantee of completeness or authenticity.'});
+ }
  if(path==='/api/readiness/approve'&&method==='POST'){
   const b=await body(request),f=findings.find(f=>f.id===b.id);if(b.confirm!==true||!f)return fail('Confirm a current finding');
   const k=scope+'impact_tasks.json',tasks=await readJSON(env,k,[]);if(tasks.some(t=>t.findingId===f.id&&t.industry===profile.industry&&!['Done','Cancelled'].includes(t.status)))return fail('Finding already has an open task',409);if(tasks.length>=1000)return fail('Action limit reached');

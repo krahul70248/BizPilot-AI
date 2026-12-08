@@ -1,3 +1,7 @@
+## 11.0 — Launch readiness checklist
+
+Added record-based setup checklist, private export structure validation and pilot privacy disclosure. Full recovery, legal review, independent audit and live merchant approvals remain pending.
+
 ## 10.1 — Payment workflow usability
 
 Added inline unpaid invoice creation, empty-state guidance, and explicit merchant availability. Real provider approval remains required.

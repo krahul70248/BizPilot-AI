@@ -1,4 +1,4 @@
-# BizPilot AI 10.1 — Adaptive Business Intelligence OS
+# BizPilot AI 11.0 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar.**
 
@@ -6,7 +6,11 @@
 
 BizPilot AI changes operational KPIs, data-entry workflows and business actions based on the selected industry. It combines real recorded metrics with Gemini-assisted decisions, sales analytics, CRM, cash and billing tools in a private workspace.
 
-[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [10.1 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [11.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+
+## What's new in 11.0
+- Saved-record launch checklist, guided shortcuts, private JSON export structure review and pilot privacy disclosure.
+- No destructive restore or automatic external actions; legal review, independent audit, real merchant authorization and full disaster recovery remain pending.
 
 ## What's new in 10.1
 - Inline invoice creation and automatic selection for hosted merchant checkout attachment.

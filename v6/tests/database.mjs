@@ -193,3 +193,10 @@ assert.equal((await call('/api/readiness/export','POST',{confirm:false})).status
 const exported=await j('/api/readiness/export','POST',{confirm:true});assert.equal(exported.format,'bizpilot-operational-export-v1');assert.ok(exported.records['dataset.json'].length>0);assert.ok(!('merchant_hosted_links.json' in exported.records));
 assert.equal((await j('/api/readiness/export','POST',{confirm:true},'other')).records['dataset.json'].length,0);
 console.log('10.0 readiness: scoped records, task approval, appointment collision and private export passed.');
+const launch11=await j('/api/readiness/checklist');assert.equal(launch11.steps.length,6);assert.ok(launch11.steps.find(s=>s.id==='sales').done);
+assert.equal((await j('/api/readiness/checklist','GET',undefined,'other')).steps.find(s=>s.id==='sales').done,false);
+assert.equal((await call('/api/readiness/export-check','POST',{export:exported,confirm:false})).status,400);
+assert.equal((await j('/api/readiness/export-check','POST',{export:exported,confirm:true})).valid,true);
+assert.equal((await call('/api/readiness/export-check','POST',{export:{...exported,records:{}},confirm:true})).status,400);
+assert.deepEqual((await j('/api/dataset')).rows,exported.records['dataset.json']);
+console.log('11.0: scoped launch checklist, export validation, consent and non-destructive review passed.');
