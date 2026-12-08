@@ -86,6 +86,7 @@ async function handleRequest(request,env){
     const business=businessId(request.headers.get('x-business-id')||'default');
     const profile=(await businessList(env,prefix)).find(b=>b.id===business);if(!profile)return fail('Business not found',404);
     const scope=prefix+'businesses/'+business+'/',key=scope+'dataset.json';
+    if(path.startsWith('/api/real/')){const response=await realApi(path,method,request,env,scope,key);return response||fail('Not found',404)}
     if(path.startsWith('/api/intelligence')){const response=await intelligenceApi(path,method,request,env,scope,key,profile);return response||fail('Not found',404)}
     if(path.startsWith('/api/readiness')){const response=await readinessApi(path,method,request,env,scope,key,profile);return response||fail('Not found',404)}
     if(path.startsWith('/api/pilot')){const response=await pilotApi(path,method,request,env,prefix,business,scope);return response||fail('Not found',404)}

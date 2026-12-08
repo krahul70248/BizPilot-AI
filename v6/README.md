@@ -1,6 +1,10 @@
-# BizPilot AI 14.0 — Business Improvement Engine · Reliability Edition
+# BizPilot AI 15.0 — Actual Business Operations
 
 Founder & Developer: Rahul Kumar
+
+## Actual operations
+
+The default workspace contains no invented sales or inventory. Record opening stock, supplier receipts, adjustments and multi-line orders to see real revenue, gross profit and purchase-together insights. See [actual workflow](docs/actual-workflow.md).
 
 The guided workspace connects detection, diagnosis, recommendations, assumption-based simulation, owner-approved action and observed outcomes. A premium responsive interface supports both themes; the presentation example is explicitly synthetic. What-if estimates use recorded signals and never claim causal impact.
 

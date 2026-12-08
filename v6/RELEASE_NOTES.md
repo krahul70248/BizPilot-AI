@@ -1,3 +1,10 @@
+## 15.0 — Actual Business Operations
+
+- Empty actual workspace by default, explicit sample opt-in.
+- Measured stock movements and atomic multi-line orders; recorded revenue, gross profit, basket pairs and actionable alerts.
+- Visible analytics refresh every 15 seconds; no automatic POS feed.
+- Financial evidence for action ideas; synthetic integration tests passed.
+
 ## 14.0 — Reliability Edition
 
 - Sandbox-verified invoices remain outstanding until real/manual reconciliation.

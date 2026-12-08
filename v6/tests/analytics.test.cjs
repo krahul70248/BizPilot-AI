@@ -4,6 +4,8 @@ const document={createElement:()=>({}),querySelector:s=>{if(!elements.has(s))ele
 const c=vm.createContext({document,Intl,console});
 vm.runInContext(fs.readFileSync('frontend/app.js','utf8'),c);
 vm.runInContext(`
+if(rows.length!==0||source!=='empty'||A.items.length!==0)throw Error('Default workspace must not contain demo data');
+rows=demo();source='demo';A=analyze();
 if(A.items.length!==8||A.hist.length!==56||A.future.length!==14||!Number.isFinite(A.mae))throw Error('Demo analytics failed');
 if(forecast([1,2,3,4],2).join(',')!=='5,6')throw Error('Forecast failed');
 let parsed=parseCSV('date,product,units,price,cost,stock,order_id\\n2026-12-01,"Rice, 5 kg",2,100,60,9,A');
