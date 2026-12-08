@@ -82,6 +82,7 @@ async function handleRequest(request,env){
     const business=businessId(request.headers.get('x-business-id')||'default');
     const profile=(await businessList(env,prefix)).find(b=>b.id===business);if(!profile)return fail('Business not found',404);
     const scope=prefix+'businesses/'+business+'/',key=scope+'dataset.json';
+    if(path.startsWith('/api/launch')){const response=await launchApi(path,method,request,env,prefix,scope,key,profile);return response||fail('Not found',404)}
     if(path.startsWith('/api/commerce')){const response=await commerceApi(path,method,request,env,prefix,business,scope,key,profile);return response||fail('Not found',404)}
     if(path.startsWith('/api/global')){const response=await globalApi(path,method,request,env,prefix,business,scope,key,profile);return response||fail('Not found',404)}
     if(path.startsWith('/api/impact')){const response=await impactApi(path,method,request,env,scope,key,profile);return response||fail('Not found',404)}

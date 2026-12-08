@@ -1,6 +1,22 @@
-# BizPilot AI 8.1
+# BizPilot AI 9.0
 
-Retail decision intelligence designed for small business owners. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+
+## 9.0 — Growth workspace
+
+**Founder & Developer: Rahul Kumar**
+
+A review-first workspace for owners who need practical next steps, not another generic dashboard.
+
+- Review rules: configurable thresholds for overdue invoices, negative 30-day cash movement, below-cost sales and open actions. Evaluated on demand; no unsupervised transactions.
+- Growth advisor: consent-gated Gemini recommendations based on actual aggregate records.
+- Safe CSV import: preview, append, exact-row duplicate detection; no destructive replacement. Excel users can export CSV. Exact duplicate lines may be legitimate, so use distinct order IDs where appropriate.
+- One place to access existing branch profiles, role-limited team reports, investor metrics and merchant-owned hosted payment links.
+- Plan preference: proposed Starter, Professional, Business and Enterprise tiers; billing is not activated.
+
+### Deployment readiness
+
+Automated tests cover authentication, tenant/business boundaries, database concurrency, rule changes, import preview and deduplication; external providers are mocked in automated tests. Private hosted deployment is not a public customer launch. Actual Gemini and merchant payment verification, provider-approved connected accounts, recurring SaaS billing, independent penetration testing, browser/device QA and pilot onboarding remain production gates. Pricing is proposed, not a charged subscription. Branch and team capabilities remain as described in previous releases.
 
 ## What's new in 3.0
 

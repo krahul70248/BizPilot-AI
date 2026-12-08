@@ -74,3 +74,12 @@
 
 # Release 8.1.0
 - Merchant-owned hosted checkout links, tenant isolation, allowed provider URLs and manual receipt reconciliation. No automatic connected-account onboarding yet.
+
+## 9.0 — Growth workspace
+
+- Corrected malformed commerce navigation markup.
+- Added actual-record review signals, configurable review rules and pause/resume.
+- Added explicit preview and append import with exact duplicate protection.
+- Added consent-gated Gemini growth advisor and links to existing business, team, investor and merchant workflows.
+- Added non-billing plan preference. No automatic charges or background automation.
+- Tested new backend and frontend rendering, retained existing regression suites. Actual external provider and browser validation remain separate launch gates.
