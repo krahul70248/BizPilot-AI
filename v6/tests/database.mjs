@@ -180,3 +180,16 @@ assert.equal((await j('/api/commerce/merchant-accounts','GET',undefined,'other')
 assert.equal((await j('/api/commerce/merchant-accounts','GET')).accounts.length,5);
 assert.equal((await j('/api/commerce/merchant-accounts','PUT',{provider:'PhonePe',action:'remove',confirm:true})).accounts.length,4);
 console.log('9.3: five merchant setup and hosted-link workflows, tenant isolation and rejected unsafe URLs passed (synthetic only).');
+const readiness=await j('/api/readiness');assert.ok(readiness.baseline.rows>0);
+assert.equal((await j('/api/readiness','GET',undefined,'other')).baseline.rows,0);
+assert.equal((await call('/api/readiness/approve','POST',{id:'unknown',confirm:true})).status,400);
+if(readiness.findings.length){const id=readiness.findings[0].id;assert.equal((await call('/api/readiness/approve','POST',{id,confirm:false})).status,400);assert.ok((await j('/api/readiness/approve','POST',{id,confirm:true})).task.id);assert.equal((await call('/api/readiness/approve','POST',{id,confirm:true})).status,409)}
+const booking={name:'QA booking',purpose:'Demo',date:today,time:'10:15',confirm:true};
+const appointment=(await j('/api/readiness/appointments','POST',booking)).item;
+assert.equal((await call('/api/readiness/appointments','POST',booking)).status,409);
+assert.equal((await call('/api/readiness/appointments','PUT',{id:appointment.id,status:'Completed',confirm:true},'other')).status,404);
+assert.equal((await j('/api/readiness/appointments','PUT',{id:appointment.id,status:'Completed',confirm:true})).item.status,'Completed');
+assert.equal((await call('/api/readiness/export','POST',{confirm:false})).status,400);
+const exported=await j('/api/readiness/export','POST',{confirm:true});assert.equal(exported.format,'bizpilot-operational-export-v1');assert.ok(exported.records['dataset.json'].length>0);assert.ok(!('merchant_hosted_links.json' in exported.records));
+assert.equal((await j('/api/readiness/export','POST',{confirm:true},'other')).records['dataset.json'].length,0);
+console.log('10.0 readiness: scoped records, task approval, appointment collision and private export passed.');

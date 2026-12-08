@@ -1,3 +1,7 @@
+## 10.0 — Commercial readiness
+
+Added record-based risk and opportunity review, approved internal tasks, scenario simulation, appointment desk, and private operational export. External integrations remain gated.
+
 ## 9.3 — Multi-gateway merchant center
 
 Added Cashfree and PhonePe hosted link support and five business-scoped merchant setup choices. Authenticated provider connection and real charge tests remain pending merchant/partner approval.

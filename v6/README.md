@@ -1,6 +1,14 @@
-# BizPilot AI 9.3
+# BizPilot AI 10.0
 
 Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+
+## 10.0 — Commercial readiness
+
+- Record-based risk and opportunity signals and explicitly approved internal tasks; unusual records are review flags, not fraud determinations.
+- Gross-profit digital twin from 30-day recorded sales, with independent revenue and cost scenarios.
+- Local appointment request management; no AI telephony or external calendar synchronization.
+- Selected business operational JSON export, not a complete backup or restore. Existing CSV import works with compatible exports from external tools; direct connectors remain pending.
+- External provider approvals, actual live payments, physical devices, independent audit, legal policy review, account erasure and disaster recovery remain open.
 
 ## 9.3 — Multi-gateway merchant center
 

@@ -46,3 +46,43 @@ async function launchApi(path,method,request,env,prefix,scope,key,profile){
   try{return json({provider:'Gemini',answer:await generate(env,{systemInstruction:{parts:[{text:'Give 3 practical, prioritized growth actions using only the provided recorded metrics. Explain limits and do not promise results or invent data. No transactions. INR. Respond in the requested language.'}]},contents:[{role:'user',parts:[{text:JSON.stringify({industry:profile.industry,size:profile.size,metrics,language:b.language==='hi'?'Hindi':'English'})}]}],generationConfig:{temperature:0.2,maxOutputTokens:700}})})}catch{return fail('Gemini unavailable; use the rule-based review instead',502)}
  }
 }
+
+// 10.0: evidence-linked review, safe internal approvals and operational data portability.
+function readinessFindings(rows,cash,invoices,leads,today){
+ const findings=[],add=(id,title,detail,count)=>{if(count>0)findings.push({id,title,detail,count})};
+ const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today);
+ const dup=new Map();for(const i of invoices.filter(i=>i.status==='Unpaid')){const k=JSON.stringify([i.customer,i.amount,i.due]);dup.set(k,(dup.get(k)||0)+1)}
+ add('duplicates','Review possible duplicate invoices','Same customer, amount and due date; not proof of fraud.',[...dup.values()].reduce((n,v)=>n+Math.max(0,v-1),0));
+ add('loss','Review below-cost sales','Recorded selling price is lower than unit cost.',recent.filter(r=>r.price<r.cost).length);
+ add('overdue','Follow up overdue invoices','Review unpaid invoices past their due date.',invoices.filter(i=>i.status==='Unpaid'&&i.due<today).length);
+ add('leads','Follow up open leads','Follow-up date reached; check customer interest before contacting.',leads.filter(l=>!['Won','Lost'].includes(l.stage)&&l.followUp&&l.followUp<=today).length);
+ const expenses=cash.filter(e=>e.kind==='out'&&e.date>=day(today,-29)&&e.date<=today).map(e=>e.amount).sort((a,b)=>a-b);
+ if(expenses.length>=5){const median=expenses[Math.floor(expenses.length/2)];add('expenses','Review unusual expenses','Expense exceeds three times the median recorded expense; investigate, never assume fraud.',expenses.filter(n=>median>0&&n>3*median).length)}
+ return findings;
+}
+async function readinessApi(path,method,request,env,scope,key,profile){
+ const today=iso(new Date()),list=['dataset.json','cash.json','billing.json','leads.json','operational_daily.json','impact_tasks.json','global_ledger.json','renewals.json','launch_rules.json','appointments.json'];
+ const [rows,cash,invoices,leads]=await Promise.all([readRows(env,key),readJSON(env,scope+'cash.json',[]),readJSON(env,scope+'billing.json',[]),readJSON(env,scope+'leads.json',[])]);
+ const findings=readinessFindings(rows,cash,invoices,leads,today),appointments=await readJSON(env,scope+'appointments.json',[]);
+ const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today),revenue=recent.reduce((s,r)=>s+r.units*r.price,0),cost=recent.reduce((s,r)=>s+r.units*r.cost,0);
+ if(path==='/api/readiness'&&method==='GET')return json({findings,appointments,today,baseline:{revenue,cost,rows:recent.length},notice:'Review signals, not proof of fraud. No external actions.'});
+ if(path==='/api/readiness/approve'&&method==='POST'){
+  const b=await body(request),f=findings.find(f=>f.id===b.id);if(b.confirm!==true||!f)return fail('Confirm a current finding');
+  const k=scope+'impact_tasks.json',tasks=await readJSON(env,k,[]);if(tasks.some(t=>t.findingId===f.id&&t.industry===profile.industry&&!['Done','Cancelled'].includes(t.status)))return fail('Finding already has an open task',409);if(tasks.length>=1000)return fail('Action limit reached');
+  const task={id:crypto.randomUUID(),industry:profile.industry,title:f.title,owner:'Business owner',due:today,status:'Planned',source:'Rule-reviewed',findingId:f.id,detail:f.detail,createdAt:new Date().toISOString(),metricId:null,target:null};tasks.push(task);await env.BUCKET.put(k,JSON.stringify(tasks));return json({task});
+ }
+ if(path==='/api/readiness/appointments'&&method==='POST'){
+  const b=await body(request);if(b.confirm!==true||!validDate(b.date)||b.date<today||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.time)||appointments.length>=500)return fail('Invalid appointment');
+  if(appointments.some(x=>x.date===b.date&&x.time===b.time&&x.status==='Requested'))return fail('Slot already requested',409);
+  const item={id:crypto.randomUUID(),name:shortText(b.name,80),purpose:shortText(b.purpose,140),date:b.date,time:b.time,status:'Requested'};appointments.push(item);await env.BUCKET.put(scope+'appointments.json',JSON.stringify(appointments));return json({item});
+ }
+ if(path==='/api/readiness/appointments'&&method==='PUT'){
+  const b=await body(request),item=appointments.find(x=>x.id===b.id);if(!item||item.status!=='Requested')return fail('Appointment not found',404);if(b.confirm!==true||!['Completed','Cancelled'].includes(b.status))return fail('Confirm update');
+  item.status=b.status;await env.BUCKET.put(scope+'appointments.json',JSON.stringify(appointments));return json({item});
+ }
+ if(path==='/api/readiness/export'&&method==='POST'){
+  const b=await body(request);if(b.confirm!==true)return fail('Confirm private export');const records={};for(const filename of list)records[filename]=await readJSON(env,scope+filename,[]);
+  return json({format:'bizpilot-operational-export-v1',exportedAt:new Date().toISOString(),profile,records,notice:'Partial business data export; excludes credentials, merchant links, team grants, audit and platform data. Not a restorable database backup.'});
+ }
+ return null;
+}
