@@ -164,3 +164,7 @@ Added Cashfree and PhonePe hosted link support and five business-scoped merchant
 - Added private pilot feedback, sandbox-only recurring checkout and server-side subscription verification.
 - Added responsive form and touch-target adjustments.
 - Real provider credentials, production recurring billing and account onboarding remain gated.
+
+## 20.0 — Standalone authentication foundation
+
+Independent hosting entry point, isolated identity namespace, verified email, PKCE and revocable sessions; mock provider tests. Private managed site preserved.

@@ -282,3 +282,7 @@ The Commerce & payments hub includes invoice-linked live-only Razorpay UPI reque
 
 ## 8.1 — Merchant-owned checkout
 Each business can attach its own invoice-specific official Razorpay, Stripe or PayPal hosted checkout URL. The provider account owner handles KYC and settlement. Links are owner/business scoped, no API keys are collected, and manual reconciliation requires a receipt reference and explicit confirmation; it is never labeled provider verified. Automated connected-account onboarding requires approved partner/platform credentials and a separate integration. Site access remains owner-private.
+
+## 20.0 — Independent authentication deployment
+
+A separate Auth0 Universal Login Worker supports Google and email/password signup with verified identity, PKCE, one-time state and revocable sessions. See [standalone hosting](standalone/README.md). The private live pilot retains its managed sign-in. Real provider configuration, public hosting, MFA validation and enterprise RBAC remain launch gates.

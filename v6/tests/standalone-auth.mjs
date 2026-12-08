@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {localDatabase} from '../scripts/sqlite-adapter.mjs';
+import worker from '../standalone/auth.mjs';
+const DB=localDatabase();DB.sqlite.exec(readFileSync(new URL('../standalone/schema.sql',import.meta.url),'utf8'));
+const origin='https://business.example',env={DB,AUTH0_DOMAIN:'example.auth0.com',AUTH0_CLIENT_ID:'test',AUTH0_CLIENT_SECRET:'test-secret',PUBLIC_ORIGIN:origin};
+const call=(path,options={},e=env)=>worker.fetch(new Request(origin+path,options),e);
+assert.equal((await call('/',{},{})).status,503);
+assert.equal((await call('/api/businesses',{headers:{'oai-authenticated-user-id':'forged'}})).status,401);
+assert.equal((await call('/auth/start',{method:'POST',body:new URLSearchParams({mode:'google'})})).status,403);
+let verified=true,subject='google-oauth2|alpha',verifier;
+globalThis.fetch=async(url,opt)=>{
+ if(url.endsWith('/oauth/token')){verifier=JSON.parse(opt.body).code_verifier;assert.equal(JSON.parse(opt.body).client_secret,'test-secret');return Response.json({access_token:'mock'});}
+ assert.ok(url.endsWith('/userinfo'));return Response.json({sub:subject,email_verified:verified});
+};
+async function start(mode='google'){
+ const r=await call('/auth/start',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({mode})});
+ assert.equal(r.status,303);const url=new URL(r.headers.get('location'));assert.equal(url.searchParams.get('code_challenge_method'),'S256');if(mode==='google')assert.equal(url.searchParams.get('connection'),'google-oauth2');if(mode==='signup')assert.equal(url.searchParams.get('screen_hint'),'signup');
+ const state=url.searchParams.get('state');return {state,challenge:url.searchParams.get('code_challenge'),cookie:r.headers.get('set-cookie').split(';')[0]};
+}
+async function finish(v){return call('/auth/callback?code=mock&state='+v.state,{headers:{cookie:v.cookie}})}
+let s=await start();assert.equal((await call('/auth/callback?code=mock&state='+s.state)).status,400);
+const login=await finish(s);assert.equal(login.status,303);assert.equal(Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))).toString('base64url'),s.challenge);
+assert.equal((await finish(s)).status,400);
+const session=login.headers.getSetCookie().find(x=>x.startsWith('__Host-bp_session=')).split(';')[0];
+const request=(path,method='GET',data,token=session)=>call(path,{method,headers:{cookie:token,Origin:origin,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
+assert.equal((await request('/api/businesses')).status,200);
+assert.equal((await request('/api/businesses','POST',{name:'Alpha business',industry:'Services',size:'Small'})).status,200);
+subject='auth0|beta';s=await start('signup');const beta=(await finish(s)).headers.getSetCookie().find(x=>x.startsWith('__Host-bp_session=')).split(';')[0];
+assert.equal((await (await request('/api/businesses','GET',undefined,beta)).json()).businesses.length,1);
+verified=false;s=await start();assert.equal((await finish(s)).headers.getSetCookie().length,0);
+assert.equal((await call('/auth/logout',{method:'POST',headers:{cookie:session,Origin:origin}})).status,303);
+assert.equal((await request('/api/businesses')).status,401);
+DB.sqlite.prepare('UPDATE bp_auth_sessions SET expires=0').run();
+assert.equal((await request('/api/businesses','GET',undefined,beta)).status,401);
+console.log('Standalone auth: mocked provider exchange, PKCE, CSRF, replay, email verification, owner isolation, logout, expiry and forged platform header passed.');

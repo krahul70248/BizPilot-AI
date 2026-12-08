@@ -1,0 +1,9 @@
+# Independent hosting (Auth0 Universal Login)
+
+Rahul Kumar · Founder & Developer
+
+This is a separate public-host entry point, not a replacement for the private ChatGPT Sites pilot. Build with `npm run build`, then deploy `standalone/auth.mjs` as the sole Worker entry point on a separate HTTPS hostname. Never expose the compiled managed Worker directly. Use a **new, separate D1 database** with the existing `drizzle/0000_business_records.sql` and `standalone/schema.sql`; a separate R2 bucket is recommended. Do not copy private pilot data or credentials.
+
+Register an Auth0 Regular Web Application, enable Universal Login and its database and Google social connections, configure production Google OAuth credentials, set Allowed Callback URL to `https://YOUR_HOST/auth/callback`, and enable email verification and required MFA in Auth0. Email/password reset is handled by Universal Login. Configure the following server-side secrets/settings (never commit values): AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET, PUBLIC_ORIGIN (exact HTTPS origin, no trailing slash), DB, BUCKET, GEMINI_API_KEY if wanted. Use least-privilege bindings. Configure provider-side brute-force protection and email delivery. Add edge rate limits on authentication routes before public rollout.
+
+OAuth authorization code + PKCE/state, one-use state, verified email, server-held opaque sessions (8 hours), secure cookies, same-origin POSTs, local session revocation, and namespaced identities. No password is collected by BizPilot. Logout revokes the BizPilot session; sign-in forces a fresh provider prompt. Account linking is not implicit: Google and password accounts may be distinct. Existing team invitation scopes persist; full enterprise RBAC and live MFA validation remain release gates. Provider configuration and real email/Google/MFA/production hosting verification are required before launch. No external account has been provisioned.

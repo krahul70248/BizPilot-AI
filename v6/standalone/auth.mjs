@@ -1,0 +1,64 @@
+// Portable Worker entry point. Never expose the managed worker directly to public traffic.
+import app from '../dist/server/index.js';
+const enc=new TextEncoder();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const hash=async s=>b64(await crypto.subtle.digest('SHA-256',enc.encode(s)));
+const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
+const cookie=(name,value,age)=>`__Host-bp_${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`;
+const read=(r,n)=>{const m=(r.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-bp_'+n+'='));const v=m.length===1?m[0].split('=')[1]:'';return /^[A-Za-z0-9_-]{43}$/.test(v)?v:null};
+const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
+const respond=(body,status=200,extra={})=>new Response(body,{status,headers:{...headers,...extra}});
+const redirect=(location,cookies=[])=>{const h=new Headers({...headers,Location:location});for(const c of cookies)h.append('Set-Cookie',c);return new Response(null,{status:303,headers:h})};
+function config(e,u){
+ if(!/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.auth0\.com$/.test(e.AUTH0_DOMAIN||'')||!e.AUTH0_CLIENT_ID||!e.AUTH0_CLIENT_SECRET||!e.PUBLIC_ORIGIN||!e.DB)return null;
+ if(e.PUBLIC_ORIGIN!==u.origin||u.protocol!=='https:')return null;
+ return {base:'https://'+e.AUTH0_DOMAIN,callback:e.PUBLIC_ORIGIN+'/auth/callback'};
+}
+function page(ready,notice=''){return respond(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BizPilot AI | Sign in</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/welcome.css"><body class="welcome-page"><main class="welcome-main"><header class="welcome-brand"><span class="welcome-mark">B</span> BizPilot AI</header><div class="welcome-layout"><section class="welcome-story"><div class="eyebrow">YOUR BUSINESS. YOUR DECISIONS.</div><h1>Less guessing.<br>More clarity.</h1><p>Manage your own business, on your terms.</p></section><section class="welcome-login"><h2>Welcome to BizPilot AI</h2><p>${notice||'Sign in to your private workspace. No ChatGPT account required.'}</p>${ready?'<form method="post" action="/auth/start"><button class="welcome-signin" name="mode" value="login">Continue with email</button><button class="welcome-signin" name="mode" value="google">Continue with Google</button><button class="welcome-signin" name="mode" value="signup">Create account</button></form><p>Forgot your password? Choose email and use the reset option.</p>':'<p>Independent sign-in is not configured on this deployment.</p>'}</section></div><footer>Founder &amp; Developer: Rahul Kumar</footer></main></body></html>`,ready?200:503,{'Content-Type':'text/html; charset=utf-8'})}
+async function session(r,e){
+ const v=read(r,'session');if(!v||!e.DB)return null;
+ return e.DB.prepare('SELECT subject FROM bp_auth_sessions WHERE token_hash=? AND expires>?').bind(await hash(v),Date.now()).first();
+}
+async function provider(c,path,options){const r=await fetch(c.base+path,{...options,redirect:'error',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Identity provider rejected request');return r.json()}
+async function handler(r,e){
+ const u=new URL(r.url),p=u.pathname,c=config(e,u),method=r.method;
+ if(p==='/login'||p==='/auth')return method==='GET'?page(!!c):respond('Method not allowed',405);
+ if(p==='/auth/start'){
+  if(method!=='POST'||r.headers.get('Origin')!==u.origin)return respond('Forbidden',403);
+  if(!c)return page(false);
+  const mode=(await r.formData()).get('mode');if(!['login','google','signup'].includes(mode))return respond('Invalid mode',400);
+  const state=random(),verifier=random();await e.DB.prepare('DELETE FROM bp_auth_states WHERE expires<=?').bind(Date.now()).run();
+  const created=await e.DB.prepare('INSERT INTO bp_auth_states(state_hash,verifier,expires) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM bp_auth_states)<10000').bind(await hash(state),verifier,Date.now()+600000).run();if(created.meta.changes!==1)return respond('Try again later',429);
+  const a=new URL(c.base+'/authorize');a.search=new URLSearchParams({response_type:'code',client_id:e.AUTH0_CLIENT_ID,redirect_uri:c.callback,scope:'openid email profile',state,code_challenge:await hash(verifier),code_challenge_method:'S256',prompt:'login'});
+  if(mode==='google')a.searchParams.set('connection','google-oauth2');if(mode==='signup')a.searchParams.set('screen_hint','signup');
+  return redirect(a.href,[cookie('state',state,600)]);
+ }
+ if(p==='/auth/callback'){
+  if(method!=='GET'||!c)return respond('Unavailable',503);
+  const state=read(r,'state'),code=u.searchParams.get('code');if(!state||state!==u.searchParams.get('state')||!code||code.length>4096)return respond('Invalid login response. Start again.',400);
+  const k=await hash(state),row=await e.DB.prepare('SELECT verifier FROM bp_auth_states WHERE state_hash=? AND expires>?').bind(k,Date.now()).first();
+  if(!row)return respond('Login expired. Start again.',400);
+  const consumed=await e.DB.prepare('DELETE FROM bp_auth_states WHERE state_hash=?').bind(k).run();if(consumed.meta.changes!==1)return respond('Login already used.',400);
+  const tokens=await provider(c,'/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id:e.AUTH0_CLIENT_ID,client_secret:e.AUTH0_CLIENT_SECRET,redirect_uri:c.callback,code,code_verifier:row.verifier})});
+  if(typeof tokens.access_token!=='string')throw Error('Missing token');
+  const user=await provider(c,'/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token}});
+  if(user.email_verified!==true||typeof user.sub!=='string'||!user.sub||user.sub.length>255)return page(true,'Verify your email with the identity provider, then sign in again.');
+  const token=random(),previous=read(r,'session');if(previous)await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE token_hash=?').bind(await hash(previous)).run();
+  await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE expires<=?').bind(Date.now()).run();
+  await e.DB.prepare('INSERT INTO bp_auth_sessions(token_hash,subject,expires) VALUES(?,?,?)').bind(await hash(token),'auth0:'+e.AUTH0_DOMAIN+':'+user.sub,Date.now()+28800000).run();
+  return redirect('/',[cookie('state','',0),cookie('session',token,28800)]);
+ }
+ if(p==='/auth/logout'){
+  if(method!=='POST'||r.headers.get('Origin')!==u.origin)return respond('Forbidden',403);
+  const v=read(r,'session');if(v&&e.DB)await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE token_hash=?').bind(await hash(v)).run();
+  return redirect('/login',[cookie('session','',0)]);
+ }
+ if(!c)return p.startsWith('/api/')?respond('Independent authentication is not configured',503):p==='/'?page(false):([' /style.css',' /welcome.css',' /icon.svg'].map(x=>x.trim()).includes(p)&&method==='GET'?app.fetch(new Request(r,{headers:new Headers()}),e):respond('Unavailable',503));
+ const identity=await session(r,e),h=new Headers(r.headers);for(const name of [...h.keys()])if(name.startsWith('oai-authenticated-'))h.delete(name);
+ if(identity)h.set('oai-authenticated-user-id',identity.subject);
+ if(!identity&&p==='/')return page(true);
+ const response=await app.fetch(new Request(r,{headers:h}),e);
+ if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
+ return response;
+}
+export default {async fetch(r,e){try{return await handler(r,e)}catch{return respond('Authentication service unavailable. Please try again.',503)}},scheduled:app.scheduled};
