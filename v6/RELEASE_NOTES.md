@@ -52,3 +52,9 @@
 - Business DNA profile switching, module shortcuts, compact navigation and AI Business Doctor.
 - Founder identity prominently displayed, dedicated founder page.
 - Retains earlier analytics and commercial integrations with their documented limitations.
+
+# Release 6.1.0
+
+- Added decision-to-impact tasks, reviewable AI action drafts, KPI targets and evidence-based completion.
+- Added data coverage and freshness indicators, industry-scoped history, CSV export.
+- Preserved previous industry and enterprise modules, founder identity and database protections.

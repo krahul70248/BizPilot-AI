@@ -1,4 +1,4 @@
-# BizPilot AI 6.0 — Adaptive Business Intelligence OS
+# BizPilot AI 6.1 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar**
 
@@ -29,3 +29,17 @@ The system is a functional adaptive intelligence pilot, not a full manufacturing
 Tests: nine profile schemas, calculated utilization and defect rate, duplicate date validation, industry history retention, preference persistence, owner isolation, mocked Gemini Business Doctor, all existing regression tests. Local browser QA verified changing from manufacturing to services, saving daily metrics, 75% actual synthetic-test utilization, pinned shortcuts and founder branding.
 
 For provider setup and security limitations, see [5.1 documentation](../v5/README.md).
+
+
+## 6.1 — Decision-to-impact loop
+
+**Founder & Developer: Rahul Kumar.** The platform now closes the gap between analysis and human action.
+
+- Data confidence check: recorded calendar days, latest operational record, sales and ledger presence. Missing activity is never interpreted as zero or a business-quality score.
+- Reviewable AI action ideas: consented Gemini structured drafts based on current aggregate metrics; no automatic actions.
+- Accountable tasks: title, responsible person/team label, due date, status, notes, optional industry metric target and direction.
+- Verified-data snapshots: saved KPI baseline and completion outcome, linked by industry. Closing requires human-provided evidence. Target attainment is distinct from causation or ROI.
+- Private industry task history, overdue counts and CSV export. The Responsible field is a label, not an employee assignment notification or authorization grant.
+- All previous adaptive dashboards and commercial integration safeguards retained.
+
+Tests cover task lifecycle, completion evidence, snapshot comparison, target direction, owner/industry isolation and mocked AI proposal generation. Live provider credentials, independent security review and real-customer pilot results remain launch gates.

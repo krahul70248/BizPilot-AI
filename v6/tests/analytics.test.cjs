@@ -9,7 +9,7 @@ if(forecast([1,2,3,4],2).join(',')!=='5,6')throw Error('Forecast failed');
 let parsed=parseCSV('date,product,units,price,cost,stock,order_id\\n2026-12-01,"Rice, 5 kg",2,100,60,9,A');
 if(parsed[0].product!=='Rice, 5 kg')throw Error('CSV quoting failed');
 rows=parsed;A=analyze();if(A.rev!==200||A.profit!==80||A.items[0].stock!==9)throw Error('Analytics totals failed');
-for(let v of ['inventory','basket','assistant','data','overview','simulator','invoice','alerts','businesses','cash','payments','marketing','sales','customers','command','crm','billing','twin','team','about','integrations','operations','analytics']){view=v;render();if(!document.querySelector('#page').innerHTML)throw Error('Render failed '+v)}
+for(let v of ['inventory','basket','assistant','data','overview','simulator','invoice','alerts','businesses','cash','payments','marketing','sales','customers','command','crm','billing','twin','team','about','integrations','operations','analytics','impact']){view=v;render();if(!document.querySelector('#page').innerHTML)throw Error('Render failed '+v)}
 if(!answer('profit').includes('₹80'))throw Error('Assistant failed');
 document.querySelector('#scenarioProduct').value='Rice, 5 kg';
 for(let [id,value] of Object.entries({scenarioDays:7,priceChange:10,volumeChange:0,extraStock:10}))document.querySelector('#'+id).value=value;
