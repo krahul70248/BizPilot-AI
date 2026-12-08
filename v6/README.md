@@ -1,4 +1,4 @@
-# BizPilot AI 13.0 — Business Improvement Engine
+# BizPilot AI 14.0 — Business Improvement Engine · Reliability Edition
 
 Founder & Developer: Rahul Kumar
 

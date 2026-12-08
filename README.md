@@ -1,4 +1,4 @@
-# BizPilot AI 13.0 — Adaptive Business Intelligence OS
+# BizPilot AI 14.0 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar.**
 
@@ -6,7 +6,12 @@
 
 BizPilot AI changes operational KPIs, data-entry workflows and business actions based on the selected industry. It combines real recorded metrics with Gemini-assisted decisions, sales analytics, CRM, cash and billing tools in a private workspace.
 
-[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [13.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [14.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+
+## What's new in 14.0
+- Reliability audit, sandbox receivable accounting correction, input and provider URL validation, safer export and bounded requests.
+- Automated checks: 83 anonymous route gates, 23 authenticated GET smoke routes, 60 cross-origin/malformed mutation checks and synthetic SQLite restore.
+- [Reliability audit and open gates](v6/docs/reliability-audit.md). Private pilot, not production certification.
 
 ## What's new in 13.0
 - Guided Business Improvement Engine, premium responsive workspace, and clearly synthetic presentation example.

@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {backup} from 'node:sqlite';
+import {localDatabase} from '../scripts/sqlite-adapter.mjs';
+const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync('dist/server/index.js')).toString('base64'));
+const DB=localDatabase(),env={DB,BUCKET:{get:async()=>null}};
+const now=new Date().toISOString().slice(0,10), origin='https://qa.invalid';
+const invoke=(path,method='GET',data,owner='qa-owner',other={})=>worker.fetch(new Request(origin+path,{method,headers:{'Content-Type':'application/json',Origin:origin,...(owner?{'oai-authenticated-user-id':owner}:{}),...other},body:data===undefined?undefined:JSON.stringify(data)}),env);
+const routes=new Map();
+for(const f of readdirSync('worker').filter(f=>f.endsWith('.js'))){
+ const s=readFileSync('worker/'+f,'utf8');
+ for(const m of s.matchAll(/path\s*===\s*'([^']+)'\s*&&\s*method\s*===\s*'([A-Z]+)'/g))if(m[1].startsWith('/api/'))routes.set(m[2]+' '+m[1],[m[1],m[2]]);
+}
+let gates=0,gets=0,mutations=0;
+for(const [path,method] of routes.values()){
+ if(path==='/api/health')continue;
+ const payload=method==='GET'?undefined:{};
+ assert.equal((await invoke(path,method,payload,null)).status,401,'anonymous: '+method+' '+path);gates++;
+ if(method==='GET'){const r=await invoke(path);assert.ok([200,400,403,404].includes(r.status),'GET smoke '+path+' '+r.status);assert.equal(r.headers.get('cache-control'),'no-store');const result=await r.json();assert.equal(typeof result,'object');gets++}
+ else{assert.equal((await invoke(path,method,payload,'qa-owner',{Origin:'https://foreign.invalid'})).status,403,'CSRF: '+path);mutations++;const r=await invoke(path,method,null);assert.ok([400,403,404,503].includes(r.status),'null body '+path+' '+r.status)}
+}
+assert.ok(gates>=65);
+for(const value of ['constructor','__proto__','toString','ABC'])assert.equal((await invoke('/api/global/ledger','POST',{date:now,kind:'in',currency:value,amount:10,description:'QA'})).status,400);
+assert.equal((await invoke('/api/cash','POST',{date:now,kind:'in',amount:.001,title:'Tiny'})).status,400);
+assert.equal((await invoke('/api/enterprise/billing','POST',{customer:'QA',description:'Tiny',quantity:.001,unitPrice:.001,due:now})).status,400);
+assert.equal((await invoke('/api/commerce/tax-draft','POST',{quantity:.001,unitPrice:.001,rate:18,mode:'intra'})).status,400);
+const cash=await invoke('/api/cash','POST',{date:now,kind:'in',amount:100,title:'Synthetic recovery record'});assert.equal(cash.status,200);
+const asset=await invoke('/');assert.ok(asset.headers.get('content-security-policy').includes("object-src 'none'"));
+const dir=mkdtempSync(join(tmpdir(),'bizpilot-recovery-'));try{
+ const file=join(dir,'backup.sqlite');await backup(DB.sqlite,file);
+ const restored=localDatabase(file);
+ const response=await worker.fetch(new Request(origin+'/api/cash',{headers:{'oai-authenticated-user-id':'qa-owner'}}),{...env,DB:restored});
+ assert.equal(response.status,200);assert.equal((await response.json()).entries[0].amount,100);
+ const other=await worker.fetch(new Request(origin+'/api/cash',{headers:{'oai-authenticated-user-id':'other'}}),{...env,DB:restored});
+ assert.deepEqual((await other.json()).entries,[]);restored.sqlite.close();
+}finally{DB.sqlite.close();rmSync(dir,{recursive:true,force:true})}
+console.log('Reliability sweep: '+gates+' authentication gates, '+gets+' authenticated GET routes, '+mutations+' cross-origin/malformed mutation checks; currency, rounding, headers and synthetic SQLite backup recovery passed.');

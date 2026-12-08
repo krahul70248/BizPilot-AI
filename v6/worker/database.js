@@ -22,7 +22,7 @@ class TransactionalRecords {
 async function logSecurity(db,owner,business,action){await db.prepare('INSERT INTO security_events(id,owner,business,action) VALUES(?,?,?,?)').bind(crypto.randomUUID(),owner,business,action).run()}
 async function runWithDatabase(request,env,handler){
  if(!env.DB){const path=new URL(request.url).pathname;if(env.ALLOW_LEGACY_TEST==='true'||!path.startsWith('/api/')||path==='/api/health')return handler(request,env);return fail('Database unavailable; business operations disabled',503)}
- const records=new TransactionalRecords(env.DB,env.BUCKET),response=await handler(request,{...env,BUCKET:records});
+ const records=new TransactionalRecords(env.DB,env.BUCKET);let response;try{response=await handler(request,{...env,BUCKET:records})}catch{return fail('Database or service unavailable. Reload before retrying.',503)}
  if(response.ok){try{await records.commit({owner:await ownerPrefix(request)||'anonymous',business:request.headers.get('x-business-id')||'default',action:request.method+' '+new URL(request.url).pathname})}catch(e){if(String(e.message).includes('write_conflict'))return fail('Concurrent update detected. Reload before retrying.',409);return fail('Database commit failed. Reload before retrying.',503)}}
  return response;
 }

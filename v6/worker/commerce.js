@@ -1,5 +1,5 @@
 // Commerce: invoice-linked UPI requests, provider verification, tax estimates and renewal tracking.
-function commerceTax(quantity,price,rate,mode){if(![quantity,price,rate].every(Number.isFinite)||quantity<=0||quantity>1e6||price<=0||price>1e7||rate<0||rate>100||!['intra','inter'].includes(mode))throw Error('Invalid tax assumptions');const base=Math.round(quantity*price*100),tax=Math.round(base*rate/100);if(!Number.isSafeInteger(base+tax)||base+tax>1e11)throw Error('Amount exceeds limit');return {base,tax,total:base+tax,cgst:mode==='intra'?Math.floor(tax/2):0,sgst:mode==='intra'?Math.ceil(tax/2):0,igst:mode==='inter'?tax:0}}
+function commerceTax(quantity,price,rate,mode){if(![quantity,price,rate].every(Number.isFinite)||quantity<=0||quantity>1e6||price<=0||price>1e7||rate<0||rate>100||!['intra','inter'].includes(mode))throw Error('Invalid tax assumptions');const base=Math.round(quantity*price*100),tax=Math.round(base*rate/100);if(base<1||!Number.isSafeInteger(base+tax)||base+tax>1e11)throw Error('Amount exceeds limit');return {base,tax,total:base+tax,cgst:mode==='intra'?Math.floor(tax/2):0,sgst:mode==='intra'?Math.ceil(tax/2):0,igst:mode==='inter'?tax:0}}
 async function commerceApi(path,method,request,env,prefix,business,scope,key,profile){
  const billsKey=scope+'billing.json',subKey=scope+'renewals.json',today=iso(new Date()),ready=integrationAllowed(env,prefix,business)&&liveReady(env);
  const getBills=()=>readJSON(env,billsKey,[]);
@@ -14,7 +14,7 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
  }
  if(path==='/api/commerce'&&method==='GET'){
   const [invoices,renewals,cash,rows,leads]=await Promise.all([getBills(),readJSON(env,subKey,[]),readJSON(env,scope+'cash.json',[]),readRows(env,key),readJSON(env,scope+'leads.json',[])]);
-  const unpaid=invoices.filter(i=>i.status==='Unpaid'),overdue=unpaid.filter(i=>i.due<today),due=renewals.filter(r=>r.status==='Active'&&r.next<=today),flags=[];
+  const unpaid=invoices.filter(i=>outstandingInvoice(i)),overdue=unpaid.filter(i=>i.due<today),due=renewals.filter(r=>r.status==='Active'&&r.next<=today),flags=[];
   if(overdue.length)flags.push(overdue.length+' overdue invoices require review.');
   if(due.length)flags.push(due.length+' renewals due.');
   const counts=new Map();for(const i of unpaid){const k=i.customer+'|'+i.amount+'|'+i.due;counts.set(k,(counts.get(k)||0)+1)}if([...counts.values()].some(n=>n>1))flags.push('Possible duplicate unpaid invoices; review before requesting payment.');
@@ -25,7 +25,7 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
  if(path==='/api/commerce/merchant-links'&&method==='GET')return json({links:await readJSON(env,hostedKey,[])});
  if(path==='/api/commerce/merchant-links'&&method==='POST'){
   const b=await body(request);if(b.confirm!==true)return fail('Confirm merchant ownership and invoice amount');
-  const bills=await getBills(),invoice=bills.find(i=>i.id===b.invoiceId);if(!invoice||invoice.status!=='Unpaid')return fail('Unpaid invoice required',404);
+  const bills=await getBills(),invoice=bills.find(i=>i.id===b.invoiceId);if(!invoice||!outstandingInvoice(invoice))return fail('Unpaid invoice required',404);
   if(typeof b.url!=='string'||b.url.length>2048)return fail('Invalid URL');let u;try{u=new URL(b.url)}catch{return fail('Invalid URL')}
   const hosts={Razorpay:['rzp.io','razorpay.com','pages.razorpay.com'],Cashfree:['payments.cashfree.com'],PhonePe:['mercury.phonepe.com'],Stripe:['buy.stripe.com','checkout.stripe.com'],PayPal:['paypal.me','www.paypal.com']};
   if(u.protocol!=='https:'||u.username||u.password||u.port||!hosts[b.provider]?.includes(u.hostname)||u.pathname==='/'||u.hash)return fail('Use an official hosted checkout URL');
@@ -42,7 +42,7 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
   const b=await body(request);if(b.confirm!==true)return fail('Explicit confirmation required');const links=await readJSON(env,hostedKey,[]),link=links.find(l=>l.invoiceId===b.invoiceId);if(!link)return fail('Link not found',404);
   if(b.action==='detach'){await env.BUCKET.put(hostedKey,JSON.stringify(links.filter(l=>l.invoiceId!==b.invoiceId)));return json({removed:true})}
   if(b.action!=='record-manual')return fail('Invalid action');
-  const bills=await getBills(),invoice=bills.find(i=>i.id===b.invoiceId);if(!invoice||invoice.status!=='Unpaid')return fail('Invoice already reconciled',409);
+  const bills=await getBills(),invoice=bills.find(i=>i.id===b.invoiceId);if(!invoice||!outstandingInvoice(invoice))return fail('Invoice already reconciled',409);
   const reference=shortText(b.reference,120);if(links.some(l=>l.reference===reference))return fail('Reference already recorded',409);
   invoice.status='Manually recorded';invoice.paymentReference=reference;link.status='Owner recorded — not provider verified';link.reference=reference;
   await env.BUCKET.put(billsKey,JSON.stringify(bills));await env.BUCKET.put(hostedKey,JSON.stringify(links));return json({invoice,link});
@@ -61,7 +61,7 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
  }
  if(path==='/api/commerce/upi'&&method==='POST'){
   if(!ready)return fail('Live UPI merchant activation required',503);const b=await body(request);if(b.confirm!==true)return fail('Explicit link creation approval required');
-  const invoices=await getBills(),invoice=invoices.find(i=>i.id===b.invoiceId);if(!invoice||invoice.status!=='Unpaid')return fail('Unpaid invoice required',404);
+  const invoices=await getBills(),invoice=invoices.find(i=>i.id===b.invoiceId);if(!invoice||!outstandingInvoice(invoice))return fail('Unpaid invoice required',404);
   if((await readJSON(env,hostedKey,[])).some(l=>l.invoiceId===invoice.id))return fail('Invoice already has a merchant-owned payment link',409);const id=invoice.id;if(b.requestId!==id)return fail('Use invoice ID as request ID');const fp=await digestText(JSON.stringify([invoice.id,invoice.amount])),prior=await reserveOperation(env,prefix,business,id,'invoice-upi',fp);
   if(prior)return prior.status==='succeeded'?json({payment:JSON.parse(prior.result)}):fail('Pending or uncertain request; reconcile provider first',409);
   const ref='bp_'+id.replaceAll('-','').slice(0,26);
@@ -76,7 +76,7 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
   if(record?.kind!=='invoice-upi'||record.status!=='succeeded')return fail('Payment not found',404);
   const link=JSON.parse(record.result),invoices=await getBills(),invoice=invoices.find(i=>i.id===link.invoiceId);if(!invoice||invoice.amount!==link.amount)return fail('Invoice mismatch',409);
   const p=await liveRazor(env,'payment_links/'+link.id);if(p.id!==link.id||p.reference_id!==link.reference_id||p.amount!==link.amount||p.currency!=='INR')return fail('Provider verification mismatch',502);
-  if(p.status==='paid'&&p.amount_paid===link.amount){if(invoice.status==='Paid (UPI verified)'&&invoice.paymentId===link.id)return json({invoice});if(invoice.status!=='Unpaid'||invoices.some(i=>i.paymentId===link.id))return fail('Invoice already reconciled',409);invoice.status='Paid (UPI verified)';invoice.paymentId=link.id;await env.BUCKET.put(billsKey,JSON.stringify(invoices));return json({invoice})}
+  if(p.status==='paid'&&p.amount_paid===link.amount){if(invoice.status==='Paid (UPI verified)'&&invoice.paymentId===link.id)return json({invoice});if(!outstandingInvoice(invoice)||invoices.some(i=>i.paymentId===link.id))return fail('Invoice already reconciled',409);invoice.status='Paid (UPI verified)';invoice.paymentId=link.id;await env.BUCKET.put(billsKey,JSON.stringify(invoices));return json({invoice})}
   return json({invoice,detail:'Full payment not verified'});
  }
  if(path==='/api/commerce/upi/links'&&method==='GET'){

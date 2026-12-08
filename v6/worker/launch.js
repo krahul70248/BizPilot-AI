@@ -3,7 +3,7 @@ const launchSignals=['Overdue invoices','Negative cash movement','Below-cost sal
 function launchMetrics(rows,cash,invoices,tasks,today){
  const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today);
  return {salesRows:rows.length,revenue30:recent.reduce((s,r)=>s+r.units*r.price,0),grossProfit30:recent.reduce((s,r)=>s+r.units*(r.price-r.cost),0),signals:{
- 'Overdue invoices':invoices.filter(i=>i.status==='Unpaid'&&i.due<today).length,
+ 'Overdue invoices':invoices.filter(i=>outstandingInvoice(i)&&i.due<today).length,
  'Negative cash movement':Math.max(0,-cash.filter(e=>e.date>=day(today,-29)&&e.date<=today).reduce((s,e)=>s+(e.kind==='in'?e.amount:-e.amount),0)),
  'Below-cost sales':recent.filter(r=>r.price<r.cost).length,
  'Open actions':tasks.filter(t=>!['Done','Cancelled'].includes(t.status)).length}};
@@ -51,10 +51,10 @@ async function launchApi(path,method,request,env,prefix,scope,key,profile){
 function readinessFindings(rows,cash,invoices,leads,today){
  const findings=[],add=(id,title,detail,count)=>{if(count>0)findings.push({id,title,detail,count})};
  const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today);
- const dup=new Map();for(const i of invoices.filter(i=>i.status==='Unpaid')){const k=JSON.stringify([i.customer,i.amount,i.due]);dup.set(k,(dup.get(k)||0)+1)}
+ const dup=new Map();for(const i of invoices.filter(i=>outstandingInvoice(i))){const k=JSON.stringify([i.customer,i.amount,i.due]);dup.set(k,(dup.get(k)||0)+1)}
  add('duplicates','Review possible duplicate invoices','Same customer, amount and due date; not proof of fraud.',[...dup.values()].reduce((n,v)=>n+Math.max(0,v-1),0));
  add('loss','Review below-cost sales','Recorded selling price is lower than unit cost.',recent.filter(r=>r.price<r.cost).length);
- add('overdue','Follow up overdue invoices','Review unpaid invoices past their due date.',invoices.filter(i=>i.status==='Unpaid'&&i.due<today).length);
+ add('overdue','Follow up overdue invoices','Review unpaid invoices past their due date.',invoices.filter(i=>outstandingInvoice(i)&&i.due<today).length);
  add('leads','Follow up open leads','Follow-up date reached; check customer interest before contacting.',leads.filter(l=>!['Won','Lost'].includes(l.stage)&&l.followUp&&l.followUp<=today).length);
  const expenses=cash.filter(e=>e.kind==='out'&&e.date>=day(today,-29)&&e.date<=today).map(e=>e.amount).sort((a,b)=>a-b);
  if(expenses.length>=5){const median=expenses[Math.floor(expenses.length/2)];add('expenses','Review unusual expenses','Expense exceeds three times the median recorded expense; investigate, never assume fraud.',expenses.filter(n=>median>0&&n>3*median).length)}
@@ -99,7 +99,7 @@ async function readinessApi(path,method,request,env,scope,key,profile){
 
 // Intelligence loop: only recorded values, explicit approvals and observed outcomes.
 function intelligenceSnapshot(rows,cash,invoices,leads,today){
- const from=day(today,-29),recent=rows.filter(r=>r.date>=from&&r.date<=today),ledger=cash.filter(r=>r.date>=from&&r.date<=today),overdue=invoices.filter(i=>i.status==='Unpaid'&&i.due<today);
+ const from=day(today,-29),recent=rows.filter(r=>r.date>=from&&r.date<=today),ledger=cash.filter(r=>r.date>=from&&r.date<=today),overdue=invoices.filter(i=>outstandingInvoice(i)&&i.due<today);
  const loss=recent.reduce((n,r)=>n+Math.max(0,(r.cost-r.price)*r.units),0);
  const net=ledger.reduce((n,r)=>n+(r.kind==='in'?r.amount:-r.amount),0);
  const follow=leads.filter(l=>!['Won','Lost'].includes(l.stage)&&l.followUp&&l.followUp<=today).length;

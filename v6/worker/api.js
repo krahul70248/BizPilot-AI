@@ -1,5 +1,6 @@
-const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), geolocation=(), payment=()'}});
 const fail=(detail,status=400)=>json({detail},status);
+const outstandingInvoice=i=>i.status==='Unpaid'||i.status==='Test payment verified';
 async function readRows(env,key){const object=await env.BUCKET.get(key);return object?await object.json():[]}
 async function readJSON(env,key,fallback){const o=await env.BUCKET.get(key);return o?await o.json():fallback}
 async function ownerPrefix(request){
@@ -22,16 +23,17 @@ async function razor(env,path,method='GET',data){
 }
 function cleanCash(b){
  const title=typeof b.title==='string'?b.title.trim():'',amount=Number(b.amount);
- if(!title||title.length>120||!['in','out'].includes(b.kind)||!Number.isFinite(amount)||amount<=0||amount>1e9||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isFinite(Date.parse(b.date))||iso(new Date(b.date))!==b.date)throw Error('Enter a valid description, amount, type and date');
+ if(!title||title.length>120||!['in','out'].includes(b.kind)||!Number.isFinite(amount)||amount<0.01||amount>1e9||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isFinite(Date.parse(b.date))||iso(new Date(b.date))!==b.date)throw Error('Enter a valid description, amount, type and date');
  return {id:crypto.randomUUID(),title,kind:b.kind,category:['Sales','Supplier','Rent','Payroll','Utilities','Marketing','Tax','Other'].includes(b.category)?b.category:'Other',amount:Math.round(amount*100)/100,date:b.date};
 }
 
 
-async function body(request){if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))throw Error('JSON content type required');if(Number(request.headers.get('content-length'))>8e6)throw Error('Request exceeds 8 MB');const reader=request.body?.getReader();if(!reader)throw Error('JSON body required');let bytes=0;const decoder=new TextDecoder();let raw='';try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>8e6){await reader.cancel();throw Error('Request exceeds 8 MB')}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();return JSON.parse(raw)}finally{reader.releaseLock()}}
+async function body(request){if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))throw Error('JSON content type required');if(Number(request.headers.get('content-length'))>8e6)throw Error('Request exceeds 8 MB');const reader=request.body?.getReader();if(!reader)throw Error('JSON body required');let bytes=0;const decoder=new TextDecoder();let raw='';try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>8e6){await reader.cancel();throw Error('Request exceeds 8 MB')}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('JSON object required');return parsed}finally{reader.releaseLock()}}
 function validate(rows){
   if(!Array.isArray(rows)||!rows.length||rows.length>50000)throw Error('Use 1–50,000 rows');
   const products=new Set(),baskets=new Map();
   const clean=rows.map(r=>{
+    if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Invalid transaction row');
     if(typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||iso(new Date(r.date))!==r.date)throw Error('Invalid date');
     for(const k of ['product','order_id'])if(typeof r[k]!=='string'||!r[k].trim()||r[k].length>120)throw Error('Invalid '+k);
     for(const k of ['units','price','cost','stock'])if(typeof r[k]!=='number'||!Number.isFinite(r[k])||r[k]<0||r[k]>1e7)throw Error('Invalid '+k);
@@ -66,7 +68,7 @@ async function scanInvoice(env,b){
 }
 async function handleRequest(request,env){
   const url=new URL(request.url),path=url.pathname,method=request.method;
-  if(!path.startsWith('/api/')){if(path==='/'&&method==='GET'&&!await ownerPrefix(request)){return new Response(ASSETS['/welcome.html'][1],{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'none'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"}})}const asset=ASSETS[path==='/'?'/index.html':path];return asset&&method==='GET'?new Response(asset[1],{headers:{'Content-Type':asset[0],'X-Content-Type-Options':'nosniff','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer'}}):new Response('Not found',{status:404})}
+  if(!path.startsWith('/api/')){if(path==='/'&&method==='GET'&&!await ownerPrefix(request)){return new Response(ASSETS['/welcome.html'][1],{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'self'; script-src 'none'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"}})}const asset=ASSETS[path==='/'?'/index.html':path];return asset&&method==='GET'?new Response(asset[1],{headers:{'Content-Type':asset[0],'X-Content-Type-Options':'nosniff','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), geolocation=(), payment=()'}}):new Response('Not found',{status:404})}
   if(method!=='GET'&&request.headers.get('Origin')!==url.origin)return fail('Same-origin request required',403);
   try{
     const prefix=await ownerPrefix(request);
@@ -114,7 +116,7 @@ async function handleRequest(request,env){
       const links=await readJSON(env,scope+'payments.json',[]);if(links.length>=30)return fail('Test link limit reached');
       const reference_id='bp_'+crypto.randomUUID().replaceAll('-','').slice(0,26);
       const v=await razor(env,'payment_links','POST',{amount:Math.round(amount*100),currency:'INR',description,reference_id,accept_partial:false,notify:{sms:false,email:false},reminder_enable:false});
-      const u=new URL(v.short_url);if(u.protocol!=='https:'||!(u.hostname==='rzp.io'||u.hostname.endsWith('.rzp.io')||u.hostname==='razorpay.com'||u.hostname.endsWith('.razorpay.com')))return fail('Unexpected payment provider URL',502);
+      const u=new URL(v.short_url);if(u.protocol!=='https:'||u.username||u.password||u.port||!(u.hostname==='rzp.io'||u.hostname.endsWith('.rzp.io')||u.hostname==='razorpay.com'||u.hostname.endsWith('.razorpay.com')))return fail('Unexpected payment provider URL',502);
       if(!/^plink_[A-Za-z0-9]+$/.test(v.id)||v.amount!==Math.round(amount*100)||v.currency!=='INR')return fail('Provider order mismatch',502);
       const link={id:v.id,amount:v.amount,currency:v.currency,description,url:v.short_url,status:v.status,mode:'test',reference_id};links.push(link);await env.BUCKET.put(scope+'payments.json',JSON.stringify(links));return json({link});
     }
@@ -146,6 +148,6 @@ async function handleRequest(request,env){
     if(path==='/api/budget'&&method==='GET'){const rows=await readRows(env,key);if(!rows.length)return fail('No saved transactions');return json(budget(analyze(rows,...settings(url.searchParams.get('lead')??7,url.searchParams.get('safety')??3)),Number(url.searchParams.get('amount'))))}
     if(path==='/api/assistant'&&method==='POST'){const b=await body(request);if(b.share_aggregates!==true)return fail('Consent required');if(!env.GEMINI_API_KEY)return fail('Gemini key not configured',503);if(typeof b.question!=='string'||!b.question.trim()||b.question.length>1000)return fail('Invalid question');const rows=b.rows!==undefined?validate(b.rows):await readRows(env,key);if(!rows.length)return fail('No saved transactions');const a=analyze(rows,...settings(b.lead,b.safety));try{return json({answer:await gemini(env,b.question,a),provider:'Gemini'})}catch{return fail('Gemini request failed; check credentials, model or quota',502)}}
     return fail('Not found',404);
-  }catch(e){return fail(e instanceof SyntaxError?'Invalid JSON':e.message||'Request failed')}
+  }catch(e){if(e instanceof SyntaxError)return fail('Invalid JSON');if(e instanceof TypeError)return fail('Invalid request fields');if(/D1_ERROR|SQLITE_|database is locked|database disk image|no such table|write_conflict/i.test(String(e.message)))return fail('Database operation unavailable. Reload before retrying.',503);return fail(e.message||'Request failed')}
 }
 export default {fetch:(request,env)=>runWithDatabase(request,env,handleRequest)};

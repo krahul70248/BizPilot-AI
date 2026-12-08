@@ -86,6 +86,10 @@ const inv=(await j('/api/enterprise/billing','POST',{customer:'Test',description
 assert.equal(inv.amount,10000);
 assert.equal((await call('/api/enterprise/billing','PUT',{id:inv.id,action:'verify-test',linkId:'fake'})).status,400);
 assert.equal((await j('/api/enterprise/billing','PUT',{id:inv.id,action:'verify-test',linkId:link.id})).invoice.status,'Test payment verified');
+assert.equal((await j('/api/commerce')).outstanding,inv.amount);
+assert.equal((await j('/api/adaptive')).finance.unpaid,inv.amount/100);
+assert.equal((await j('/api/enterprise/billing','PUT',{id:inv.id,action:'record-manual'})).invoice.status,'Manually recorded');
+assert.equal((await j('/api/commerce')).outstanding,0);
 const second=(await j('/api/enterprise/billing','POST',{customer:'Test',description:'Second',quantity:2,unitPrice:50,due:'2026-12-20'})).invoice;
 assert.equal((await call('/api/enterprise/billing','PUT',{id:second.id,action:'verify-test',linkId:link.id})).status,400);
 assert.equal((await j('/api/enterprise/billing','PUT',{id:second.id,action:'record-manual'})).invoice.status,'Manually recorded');

@@ -1,3 +1,11 @@
+## 14.0 — Reliability Edition
+
+- Sandbox-verified invoices remain outstanding until real/manual reconciliation.
+- Validate request shapes, currency keys, minimum amounts and provider URLs.
+- Spreadsheet formula escaping, bounded requests and explicit uncertain-result handling.
+- Automated route authentication, CSRF, malformed-input and synthetic SQLite recovery tests.
+- Private pilot only; external payment activation, production disaster recovery, independent security review and real-customer validation remain open.
+
 ## 13.0 — Business Improvement Engine
 
 - Guided six-stage workflow and next-step guidance from recorded coverage.

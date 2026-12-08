@@ -2,7 +2,7 @@
 function integrationAllowed(env,prefix,business){return !!env.DB&&env.INTEGRATION_OWNER_HASH===prefix.split('/')[1]&&env.INTEGRATION_BUSINESS_ID===business}
 function liveReady(env){return env.RAZORPAY_LIVE_ENABLED==='true'&&/^rzp_live_[A-Za-z0-9]+$/.test(env.RAZORPAY_LIVE_KEY_ID||'')&&!!env.RAZORPAY_LIVE_KEY_SECRET}
 function whatsappReady(env){return env.WHATSAPP_ENABLED==='true'&&/^\d{5,30}$/.test(env.WHATSAPP_PHONE_NUMBER_ID||'')&&/^v\d{1,2}\.\d$/.test(env.WHATSAPP_API_VERSION||'')&&/^[a-z0-9_]{1,100}$/.test(env.WHATSAPP_TEMPLATE_NAME||'')&&/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(env.WHATSAPP_TEMPLATE_LANGUAGE||'')&&!!env.WHATSAPP_ACCESS_TOKEN}
-function validRequestId(id){return typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)}
+function validRequestId(id){return typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)}
 async function reserveOperation(env,prefix,business,id,kind,fingerprint){
  if(!validRequestId(id))throw Error('Invalid request ID');
  const existing=await env.DB.prepare('SELECT kind,fingerprint,status,result FROM integration_operations WHERE owner=? AND business=? AND request_id=?').bind(prefix,business,id).first();
@@ -18,7 +18,7 @@ async function finishOperation(env,prefix,business,id,status,result){
 async function privateFingerprint(secret,data){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const h=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(data));return Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('')}
 async function providerJson(url,options){const r=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Provider rejected request ('+r.status+')');return r.json()}
 async function liveRazor(env,path,method='GET',data){return providerJson('https://api.razorpay.com/v1/'+path,{method,headers:{Authorization:'Basic '+btoa(env.RAZORPAY_LIVE_KEY_ID+':'+env.RAZORPAY_LIVE_KEY_SECRET),'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})})}
-function safePayUrl(value){const u=new URL(value);return u.protocol==='https:'&&(u.hostname==='rzp.io'||u.hostname.endsWith('.rzp.io')||u.hostname==='razorpay.com'||u.hostname.endsWith('.razorpay.com'))}
+function safePayUrl(value){const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname==='rzp.io'||u.hostname.endsWith('.rzp.io')||u.hostname==='razorpay.com'||u.hostname.endsWith('.razorpay.com'))}
 async function integrationApi(path,method,request,env,prefix,business,scope){
  const allowed=integrationAllowed(env,prefix,business);
  if(path==='/api/integrations/status'&&method==='GET')return json({database:env.DB?'D1':'legacy/local',ownerHash:prefix.split('/')[1],businessId:business,authorized:allowed,livePayments:allowed&&liveReady(env),whatsapp:allowed&&whatsappReady(env),template:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_NAME:null,language:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_LANGUAGE:null});
