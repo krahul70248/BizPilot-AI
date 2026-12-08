@@ -1,7 +1,9 @@
-# BizPilot AI 18.0 — Merchant & Accounting Connections
+# BizPilot AI 19.0 — Authorized Connections
 
 Founder & Developer: Rahul Kumar
 
+
+[Authorized connections](docs/connectors.md) · [Internal security review](docs/security-review-19.md)
 
 [Provider integration guide](docs/connectors.md) · [Internal security review](docs/security-review-18.md)
 

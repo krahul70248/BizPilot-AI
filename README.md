@@ -1,4 +1,4 @@
-# BizPilot AI 18.0 — Adaptive Business Intelligence OS
+# BizPilot AI 19.0 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar.**
 
@@ -6,7 +6,12 @@
 
 BizPilot AI changes operational KPIs, data-entry workflows and business actions based on the selected industry. It combines real recorded metrics with Gemini-assisted decisions, sales analytics, CRM, cash and billing tools in a private workspace.
 
-[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [18.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [19.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+
+## What's new in 19.0
+- Registered-app OAuth consent, encrypted token vault, visible-session sync and scheduled runtime entry point; production configuration required.
+- Merchant-owned verification adapters for Stripe, Cashfree, PhonePe and PayPal, test/live isolation.
+- [Internal security review](v6/docs/security-review-19.md).
 
 ## What's new in 18.0
 - On-demand Zoho Books and QuickBooks invoice retrieval, Tally local voucher bridge, and per-merchant Razorpay checkout and reconciliation.

@@ -77,6 +77,7 @@ async function handleRequest(request,env){
     if(path==='/api/health'&&method==='GET')return json(prefix?{status:'ok',gemini_configured:!!env.GEMINI_API_KEY,payment_test_configured:paymentReady(env),database_configured:!!env.DB}:{status:'ok'});
     if(!prefix)return fail('Sign in to access your business data',401);
     env={...env,AI_OWNER:prefix};
+    if(path==='/api/oauth/callback'&&method==='GET')return oauthCallback19(request,env,prefix);
     if(path.startsWith('/api/team/')){const response=await memberApi(path,method,request,env,prefix);return response||fail('Not found',404)}
     if(path==='/api/businesses'&&method==='GET')return json({businesses:await businessList(env,prefix)});
     if(path==='/api/businesses'&&method==='POST'){
@@ -88,6 +89,8 @@ async function handleRequest(request,env){
     const business=businessId(request.headers.get('x-business-id')||'default');
     const profile=(await businessList(env,prefix)).find(b=>b.id===business);if(!profile)return fail('Business not found',404);
     const scope=prefix+'businesses/'+business+'/',key=scope+'dataset.json';
+    if(path.startsWith('/api/gateways/')){const response=await gatewayApi19(path,method,request,env,scope,prefix,business);return response||fail('Not found',404)}
+    if(path.startsWith('/api/oauth/')){const response=await oauthApi19(path,method,request,env,scope,prefix,business);return response||fail('Not found',404)}
     if(path.startsWith('/api/providers/')){const response=await tallyControl18(path,method,request,env,scope)||await providerConnect18(path,method,request,env,scope,prefix,business);return response||fail('Not found',404)}
     if(path.startsWith('/api/connectors/')){const response=await posConnector(path,method,request,env,scope);return response||fail('Not found',404)}
     if(path.startsWith('/api/real/')){const response=await realApi(path,method,request,env,scope,key);return response||fail('Not found',404)}
@@ -155,4 +158,4 @@ async function handleRequest(request,env){
     return fail('Not found',404);
   }catch(e){if(e instanceof SyntaxError)return fail('Invalid JSON');if(e instanceof TypeError)return fail('Invalid request fields');if(/D1_ERROR|SQLITE_|database is locked|database disk image|no such table|write_conflict/i.test(String(e.message)))return fail('Database operation unavailable. Reload before retrying.',503);return fail(e.message||'Request failed')}
 }
-export default {fetch:(request,env)=>runWithDatabase(request,env,handleRequest)};
+export default {fetch:(request,env)=>runWithDatabase(request,env,handleRequest),scheduled:(event,env,ctx)=>ctx.waitUntil(scheduledOAuth19(env))};

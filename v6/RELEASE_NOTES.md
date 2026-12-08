@@ -1,3 +1,10 @@
+## 19.0 — Authorized Connections
+
+- Registered-app Zoho India and QuickBooks OAuth consent flow, owner-bound one-use state, encrypted refresh-token vault, sync and disconnect.
+- Visible-session refresh and scheduled Worker entry point; production app credentials and cron trigger required.
+- Merchant-owned Stripe, Cashfree, PhonePe and PayPal read-only payment verification with unique invoice references, environment isolation and reconciliation.
+- Expanded internal security regression coverage. External OAuth registration, sandbox/merchant activation and independent audit remain outstanding.
+
 ## 18.0 — Merchant & Accounting Connections
 
 - On-demand Zoho Books and QuickBooks Online read-only invoice retrieval; bounded pages, sanitized separate snapshots.
