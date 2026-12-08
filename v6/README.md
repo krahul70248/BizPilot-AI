@@ -1,7 +1,9 @@
-# BizPilot AI 16.0 — Evidence-first Operations
+# BizPilot AI 17.0 — Connected Operations
 
 Founder & Developer: Rahul Kumar
 
+
+[Connected operations and security notes](docs/connectors.md)
 ## Actual operations
 
 The default workspace contains no invented sales or inventory. Record opening stock, supplier receipts, adjustments and multi-line orders to see real revenue, gross profit and purchase-together insights. See [actual workflow](docs/actual-workflow.md).

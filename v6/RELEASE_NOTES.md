@@ -1,3 +1,10 @@
+## 17.0 — Connected Operations
+
+- Original sign-in landing page using managed account authentication; private pilot remains unchanged.
+- Scoped write-only POS integration with hashed rotating tokens, order replay protection, measured-stock updates and accounting exports.
+- Daily original reflection and accessible reduced-motion styling.
+- No vendor-specific POS, accounting or merchant activation is implied; provider onboarding and independent audit remain required.
+
 ## 16.0 — Evidence-first Operations
 
 - Server-filtered 7/30/90-day sales reports, clickable signed revenue/profit chart and transaction history.

@@ -25,3 +25,11 @@ const short=await j('real/snapshot?days=7');assert.equal(short.days.length,7);as
 const receipt={...movement('QA A',2,5,'receipt'),requestId:randomUUID()};await j('real/stock','POST',receipt);assert.equal((await call('real/stock','POST',receipt)).status,409);assert.equal((await j('real/snapshot')).inventory.find(x=>x.product==='QA A').quantity,7);
 const saved=(await j('dataset')).rows;assert.equal((await call('dataset','PUT',{rows:saved.slice(1)})).status,409);assert.equal((await j('dataset')).rows.length,3);await j('dataset','PUT',{rows:saved});
 console.log('16.0: reporting periods, transaction reconciliation, duplicate movement prevention and protected recorded-order import passed.');
+const connector=await j('connectors/pos','POST',{action:'rotate',confirm:true});assert.match(connector.token,/^bp_pos_[a-f0-9]{64}$/);
+assert.equal((await j('connectors/pos')).token,undefined);assert.equal((await j('connectors/pos','GET',undefined,'other')).connected,false);
+const externalOrder={date,requestId:randomUUID(),confirm:true,lines:[{product:'QA A',units:1,price:100,cost:60}]};
+const ingest=(token,data=externalOrder)=>w.fetch(new Request('https://test.invalid/api/pos/ingest',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data)}),env);
+assert.equal((await ingest(connector.token)).status,200);assert.equal((await ingest(connector.token)).status,409);assert.equal((await j('real/snapshot')).inventory.find(x=>x.product==='QA A').quantity,6);assert.ok((await j('connectors/pos')).lastReceived);
+const exports=await j('connectors/accounting');assert.equal(exports.sales.length,4);assert.equal(exports.sales.reduce((n,r)=>n+r.units*r.price,0),1100);assert.equal((await j('connectors/accounting','GET',undefined,'other')).sales.length,0);
+await j('connectors/pos','POST',{action:'revoke',confirm:true});assert.equal((await ingest(connector.token,{...externalOrder,requestId:randomUUID()})).status,401);assert.equal((await j('connectors/pos')).connected,false);
+console.log('17.0: external POS bearer order, replay prevention, stock update, accounting export, token isolation and revocation passed.');
