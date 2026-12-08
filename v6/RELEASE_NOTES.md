@@ -62,3 +62,8 @@
 # Release 6.2.0
 - Industry-specific samples and what-if lab, local-time greetings, restored daily briefing and Gemini fallback.
 - Existing records, industry histories and Action & Impact preserved.
+
+# Release 7.0.0
+- Currency-separated international ledger, atomic CSV bridge, cohort metrics, review-only signals, Trust Center and synthetic Gemini test.
+- Stripe sandbox checkout adapter; provider activation and real verification require configured merchant credentials.
+- Existing industry and Action & Impact workflows retained.

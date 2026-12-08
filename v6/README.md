@@ -1,4 +1,4 @@
-# BizPilot AI 6.2
+# BizPilot AI 7.0
 
 Retail decision intelligence designed for small business owners. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
 
@@ -183,3 +183,6 @@ Tests cover task lifecycle, completion evidence, snapshot comparison, target dir
 
 ## 6.2 — Industry-aware experience
 Nine illustrative catalogs change with industry, actual records are preserved, pricing scenarios accept manual industry-specific assumptions and the briefing uses local time and saved operational metrics. Doctor and briefing use labeled local insights when Gemini fails; no sample transactions are sent by these flows. Hello/namaste receives a friendly reply. Currency accounting remains INR; manual scenarios accept any consistent currency without conversion.
+
+## 7.0 — Global operating hub
+The owner-scoped Global business hub adds currency-separated receipts and expenses (nine currencies, integer minor units), atomic mapped CSV imports with external ID deduplication, review-only operational signals, existing digital twin and Action & Impact links, recorded pilot cohort retention, database audit events, and an explicit synthetic Gemini diagnostic. Existing INR tools remain unchanged; balances are not converted or combined. Stripe Checkout is test-only, gated by STRIPE_TEST_SECRET and existing owner/business integration binding. No real charges, no automatic messages, no accounting certification. Tally/Zoho/Shopify CSV exports must be mapped to the neutral schema; direct API connections require separate credentials and implementation. Independent security and recovery verification remain required.
