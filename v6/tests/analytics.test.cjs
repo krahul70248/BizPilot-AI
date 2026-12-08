@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const elements=new Map();
-const document={querySelector:s=>{if(!elements.has(s))elements.set(s,{insertAdjacentHTML(){}});return elements.get(s)},querySelectorAll:()=>[],addEventListener:()=>{}};
+const document={createElement:()=>({}),querySelector:s=>{if(!elements.has(s))elements.set(s,{insertAdjacentHTML(){},prepend(){}});return elements.get(s)},querySelectorAll:()=>[],addEventListener:()=>{}};
 const c=vm.createContext({document,Intl,console});
 vm.runInContext(fs.readFileSync('frontend/app.js','utf8'),c);
 vm.runInContext(`

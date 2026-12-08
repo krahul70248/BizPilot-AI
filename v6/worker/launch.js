@@ -121,13 +121,19 @@ async function intelligenceApi(path,method,request,env,scope,key,profile){
   const d={id:crypto.randomUUID(),metricId:m.id,title:m.title,action:m.action,unit:m.unit,baseline:m.value,baselineCoverage:m.coverage,baselineAsOf:today,status:'Approved',createdAt:new Date().toISOString()};decisions.push(d);await env.BUCKET.put(recordKey,JSON.stringify(decisions));return json({decision:d});
  }
  if(path==='/api/intelligence/outcome'&&method==='POST'){
-  const b=await body(request),d=decisions.find(x=>x.id===b.id);if(!d||d.status!=='Approved')return fail('Open decision not found',404);if(b.confirm!==true)return fail('Confirm outcome review');
+  const b=await body(request),d=decisions.find(x=>x.id===b.id);if(!d||d.status!=='Approved')return fail('Open decision not found',404);if(b.confirm!==true||typeof b.evidence!=='string'||!b.evidence.trim())return fail('Confirm outcome review and provide evidence');
   const m=snapshot.metrics.find(x=>x.id===d.metricId);if(!m?.coverage)return fail('No comparable current records');d.evidence=shortText(b.evidence,500);d.outcome=m.value;d.outcomeCoverage=m.coverage;d.outcomeAsOf=today;d.change=d.baseline-d.outcome;d.status='Reviewed';d.reviewedAt=new Date().toISOString();await env.BUCKET.put(recordKey,JSON.stringify(decisions));return json({decision:d});
  }
  if(path==='/api/intelligence/boardroom'&&method==='POST'){
   const b=await body(request);if(b.consent!==true)return fail('Explicit consent required');if(!env.GEMINI_API_KEY)return fail('Gemini not configured',503);if(!snapshot.metrics.some(m=>m.coverage))return fail('Record actual business activity first');
   const history=decisions.filter(d=>d.status==='Reviewed').slice(-10).map(d=>({metricId:d.metricId,baseline:d.baseline,outcome:d.outcome,unit:d.unit,baselineCoverage:d.baselineCoverage,outcomeCoverage:d.outcomeCoverage}));
   try{const answer=await generate(env,{systemInstruction:{parts:[{text:'Act as a virtual boardroom with CEO, CFO, Marketing and Operations perspectives. Give each perspective one evidence-linked action and a shared priority. Use only supplied aggregate metrics and observed history. State data gaps. Never invent amounts, claim causality or guarantee financial results. Do not execute actions. Answer in requested language.'}]},contents:[{role:'user',parts:[{text:JSON.stringify({industry:profile.industry,size:profile.size,snapshot,history,language:b.language==='hi'?'Hindi':'English'})}]}],generationConfig:{temperature:0.2,maxOutputTokens:900}});return json({answer,provider:'Gemini'})}catch{return fail('Gemini unavailable; use recorded signals',502)}
+ }
+ if(path==='/api/intelligence/scenario'&&method==='POST'){
+  const b=await body(request),m=snapshot.metrics.find(x=>x.id===b.metricId);
+  if(!m?.coverage||m.value<=0||typeof b.reduction!=='number'||!Number.isFinite(b.reduction)||b.reduction<0||b.reduction>100)return fail('Choose an active recorded signal and a reduction from 0 to 100 percent');
+  const reduction=m.unit==='count'?Math.floor(m.value*b.reduction/100):Math.round(m.value*b.reduction)/100;
+  return json({metricId:m.id,unit:m.unit,baseline:m.value,reduction,remaining:Math.max(0,m.value-reduction),coverage:m.coverage,asOf:today,notice:'Assumption only. This is not a forecast, guaranteed recovery or measured impact.'});
  }
  if(path==='/api/intelligence/expansion'&&method==='POST'){
   const b=await body(request),market=shortText(b.market,80),currency=b.currency;if(!Object.hasOwn(globalCurrencies,currency)||![b.units,b.price,b.unitCost,b.fixed,b.fx].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e8)||b.fx<=0||b.price<=0)return fail('Enter valid scenario assumptions');

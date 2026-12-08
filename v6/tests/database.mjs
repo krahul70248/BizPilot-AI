@@ -204,9 +204,13 @@ const intel=await j('/api/intelligence');assert.equal(intel.snapshot.metrics.len
 assert.equal((await j('/api/intelligence','GET',undefined,'other')).snapshot.coverage.sales,0);
 const signal=intel.snapshot.metrics.find(m=>m.value>0&&m.coverage);assert.ok(signal);
 assert.equal((await call('/api/intelligence/approve','POST',{metricId:signal.id,confirm:false})).status,400);
+const scenario13=await j('/api/intelligence/scenario','POST',{metricId:signal.id,reduction:25});assert.equal(scenario13.baseline,signal.value);assert.equal(scenario13.remaining+scenario13.reduction,signal.value);
+assert.equal((await call('/api/intelligence/scenario','POST',{metricId:signal.id,reduction:101})).status,400);
+assert.equal((await call('/api/intelligence/scenario','POST',{metricId:signal.id,reduction:25},'other')).status,400);
 const decision=(await j('/api/intelligence/approve','POST',{metricId:signal.id,confirm:true})).decision;assert.equal(decision.baseline,signal.value);
 assert.equal((await call('/api/intelligence/approve','POST',{metricId:signal.id,confirm:true})).status,409);
 assert.equal((await call('/api/intelligence/outcome','POST',{id:decision.id,evidence:'QA',confirm:true},'other')).status,404);
+assert.equal((await call('/api/intelligence/outcome','POST',{id:decision.id,evidence:' ',confirm:true})).status,400);
 const reviewed=(await j('/api/intelligence/outcome','POST',{id:decision.id,evidence:'QA observation',confirm:true})).decision;assert.equal(reviewed.change,0);assert.equal(reviewed.status,'Reviewed');
 assert.equal((await call('/api/intelligence/boardroom','POST',{consent:false})).status,400);
 const sim=await j('/api/intelligence/expansion','POST',{market:'QA',currency:'USD',units:100,price:30,unitCost:15,fixed:500,fx:80});assert.equal(sim.profit,1000);assert.equal(sim.profitINR,80000);assert.equal(sim.breakEven,34);

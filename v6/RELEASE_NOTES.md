@@ -1,3 +1,10 @@
+## 13.0 — Business Improvement Engine
+
+- Guided six-stage workflow and next-step guidance from recorded coverage.
+- Premium responsive dashboard, accessible step navigation and illustrative presentation dialog.
+- Record-backed what-if reduction simulator with validation and owner isolation; evidence required for outcome review.
+- Existing features retained; commercial gates remain pending.
+
 ## 12.0 — Evidence-to-impact intelligence
 
 Added risk radar, decision memory, reviewed outcomes, virtual boardroom and expansion scenario. No autonomous external actions.

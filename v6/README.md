@@ -1,4 +1,12 @@
-# BizPilot AI 12.0
+# BizPilot AI 13.0 — Business Improvement Engine
+
+Founder & Developer: Rahul Kumar
+
+The guided workspace connects detection, diagnosis, recommendations, assumption-based simulation, owner-approved action and observed outcomes. A premium responsive interface supports both themes; the presentation example is explicitly synthetic. What-if estimates use recorded signals and never claim causal impact.
+
+Production gates remain: independent security review, full recovery drill, real merchant verification, new customer pilot and direct accounting integrations.
+
+## Previous release: BizPilot AI 12.0
 
 Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
 
