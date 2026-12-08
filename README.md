@@ -1,3 +1,27 @@
+# BizPilot AI 5.0 — Enterprise Intelligence Platform
+
+**Founder & Developer: Rahul Kumar.**
+
+Intelligence for every business: a full-stack operating workspace combining daily sales, inventory, Gemini decision support, CRM, cash forecasts, expansion modeling, billing and restricted team reporting.
+
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [5.0 documentation](v5/README.md) · [Release notes](v5/RELEASE_NOTES.md)
+
+## Release highlights
+- AI action plans, rule-based loss review, and multi-workspace command center.
+- CRM pipeline and follow-ups, consented AI pipeline advice, manual WhatsApp drafts.
+- Expansion digital twin: break-even, contribution and payback estimates.
+- Commercial invoice creation and verified sandbox-payment association.
+- Role-limited, revocable aggregate report access, activity records, CSP and owner isolation.
+- Founder profile, persistent themes and simplified navigation. All previous modules retained.
+
+**Run locally:** `cd v5 && npm test && npm run dev` (Node.js 22+ and Bash).
+
+This is an investor-demo MVP, not certified enterprise software. Live payments, official WhatsApp API, transactional multi-user storage and independent security review are not yet available. See [security and realistic scope](v5/README.md#security-and-realistic-scope).
+
+---
+
+## Previous releases
+
 # BizPilot AI 4.2 — Business Intelligence & Operations
 
 **Business decision support for small shops, growing companies and enterprise-oriented teams.** A clean dashboard combines transaction analytics, planning, a floating Gemini copilot, cash tracking and sandbox payment links.

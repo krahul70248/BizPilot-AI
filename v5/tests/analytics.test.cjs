@@ -1,0 +1,30 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const elements=new Map();
+const document={querySelector:s=>{if(!elements.has(s))elements.set(s,{insertAdjacentHTML(){}});return elements.get(s)},querySelectorAll:()=>[],addEventListener:()=>{}};
+const c=vm.createContext({document,Intl,console});
+vm.runInContext(fs.readFileSync('frontend/app.js','utf8'),c);
+vm.runInContext(`
+if(A.items.length!==8||A.hist.length!==56||A.future.length!==14||!Number.isFinite(A.mae))throw Error('Demo analytics failed');
+if(forecast([1,2,3,4],2).join(',')!=='5,6')throw Error('Forecast failed');
+let parsed=parseCSV('date,product,units,price,cost,stock,order_id\\n2026-12-01,"Rice, 5 kg",2,100,60,9,A');
+if(parsed[0].product!=='Rice, 5 kg')throw Error('CSV quoting failed');
+rows=parsed;A=analyze();if(A.rev!==200||A.profit!==80||A.items[0].stock!==9)throw Error('Analytics totals failed');
+for(let v of ['inventory','basket','assistant','data','overview','simulator','invoice','alerts','businesses','cash','payments','marketing','sales','customers','command','crm','billing','twin','team','about']){view=v;render();if(!document.querySelector('#page').innerHTML)throw Error('Render failed '+v)}
+if(!answer('profit').includes('₹80'))throw Error('Assistant failed');
+document.querySelector('#scenarioProduct').value='Rice, 5 kg';
+for(let [id,value] of Object.entries({scenarioDays:7,priceChange:10,volumeChange:0,extraStock:10}))document.querySelector('#'+id).value=value;
+const sc=scenario();if(!Number.isFinite(sc.profit)||sc.extraCash!==600)throw Error('Scenario calculation failed');
+if(!Array.isArray(alerts()))throw Error('Alert calculation failed');
+`,c);
+console.log('PASS: demo metrics, trend forecast, quoted CSV, gross profit, all views, assistant');
+
+vm.runInContext(`
+const cohorts=customerMetrics([{...parsed[0],customer_id:'C1'},{...parsed[0],customer_id:'C1',order_id:'B'}]);
+if(cohorts[0].visits!==2||cohorts[0].revenue!==400)throw Error('Customer metrics failed');
+const projection=cashProjection([{date:'2026-12-01',kind:'out',amount:300}],100,'2026-12-08');
+if(projection.days[29].balance!==-200)throw Error('Cash projection failed');
+`,c);
+console.log('Customer cohort and cash projection passed.');
+
+vm.runInContext(`const twin=twinProjection(100000,30000,40,20,100000,12);if(twin.profit!==18000||twin.net!==116000||twin.breakEven!==75000)throw Error('Digital twin calculation failed');`,c);
+console.log('5.0 enterprise views and digital twin passed.');
