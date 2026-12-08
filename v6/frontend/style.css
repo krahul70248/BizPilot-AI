@@ -53,3 +53,45 @@ button{border-radius:10px;min-height:42px}.primary{background:#087c61;color:#fff
 @media(prefers-reduced-motion:reduce){.note-swap18{animation:none!important}}
 
 .daily-note17 .note-swap18{animation:founderPulse21 .85s ease-out both}@keyframes founderPulse21{0%{opacity:.35;transform:translateY(4px)}45%{opacity:1;transform:translateY(0)}100%{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.daily-note17 .note-swap18{animation:none!important}}
+
+/* Theme contract: final, higher-specificity tokens prevent later light rules from
+   overriding dark mode. All surfaces and controls share one semantic palette. */
+:root{color-scheme:light;--ink:#142b28;--accent:#087c61;--control:#eaf1ee;--control-ink:#23443b;--chart-grid:#dbe3e2}
+:root.dark{color-scheme:dark;color:#e9f2f0;background:#101a1d;--ink:#e9f2f0;--panel:#172629;--surface:#203336;--border:#34494c;--muted:#afc3c1;--green:#67deb1;--blue:#91baff;--accent:#67deb1;--control:#243b3d;--control-ink:#e1efeb;--chart-grid:#34494c}
+:root.dark body,:root.dark main{background:inherit;color:inherit}
+:root.dark aside{background:#142326;color:var(--ink)}
+:root.dark .card,:root.dark .brief-card,:root.dark .copilot-panel,:root.dark .alert-toast,:root.dark .engine-dialog{background:var(--panel);border-color:var(--border);color:var(--ink);box-shadow:0 3px 15px #00000020}
+:root.dark .store,:root.dark .bubble,:root.dark .draft-output,:root.dark .real-empty,:root.dark .impact-task{background:var(--surface);color:var(--ink)}
+:root.dark button:not(.primary):not(.copilot-launch):not(.engine-secondary):not(.chart-day15){background:var(--control);color:var(--control-ink);border-color:var(--border)}
+:root.dark nav button:not(.active){background:transparent!important;color:var(--muted)!important}
+:root.dark nav button:not(.active):hover{background:var(--surface)!important;color:var(--ink)!important}
+:root.dark nav button.active{background:#254a40!important;color:#9becc9!important;box-shadow:inset 3px 0 var(--green)}
+:root.dark .outline:hover{background:var(--surface)}
+:root.dark .field,:root.dark select,:root.dark textarea,:root.dark input:not([type=checkbox]):not([type=radio]){background:var(--panel);color:var(--ink);border-color:var(--border)}
+:root.dark input::placeholder,:root.dark textarea::placeholder{color:var(--muted)}
+:root.dark .tag,:root.dark .pill{background:#224238;color:#b0f0d2}
+:root.dark .tag.warn{background:#493722;color:#ffd38b}
+:root.dark .tag.danger{background:#442933;color:#ffb9b6}
+:root.dark .error{color:#ffaaa8}
+:root.dark .success,:root.dark .green,:root.dark .brand b,:root.dark a{color:var(--green)}
+:root.dark .bar{background:var(--surface)}
+:root.dark .hero:not(.enterprise-hero){background:linear-gradient(120deg,#1d3c35,#1a3036);border-color:#365950;color:var(--ink)}
+:root.dark .hero p{color:var(--muted)}
+:root.dark .enterprise-hero{color:#fff;background:linear-gradient(120deg,#103d33,#17644f)}
+:root.dark .enterprise-hero p,:root.dark .enterprise-hero .eyebrow{color:#cee9df}
+:root.dark .enterprise-hero .outline,:root.dark .adaptive-founder .outline{background:transparent!important;color:#fff!important;border-color:#82b8a4!important}
+:root.dark button[aria-pressed="true"][data-period15],:root.dark button[aria-pressed="true"][data-chartmetric]{background:#91baff!important;color:#142326!important;border-color:#91baff!important}
+:root.dark button.chart-day15{background:transparent!important}
+:root.dark .profile.selected{background:#254a40!important;color:#c2f4df!important}
+:root.dark code{color:#b5d3ff}
+:root:not(.dark) code{color:#214e8a}
+.chart text{fill:var(--muted)}.chart line:not([stroke-dasharray]){stroke:var(--chart-grid)}
+.chart path[stroke="#4adea8"]{stroke:var(--green)}.chart path[stroke="#78a9ff"]{stroke:var(--blue)}
+:root.dark .engine-step{background:var(--panel)!important;color:var(--ink)!important}
+:root.dark .engine-secondary{background:transparent!important;color:white!important}
+:root.dark .chart-day15:focus-visible{outline-color:var(--blue)}
+@media(max-width:760px){:root.dark aside{border-bottom:1px solid var(--border)}}
+/* Change theme atomically: no unreadable intermediate state during the toggle. */
+.alert-toast{top:auto;bottom:22px;left:264px;right:auto;max-width:calc(100vw - 290px)}
+@media(max-width:1000px){.alert-toast{left:205px;max-width:calc(100vw - 225px)}}
+@media(max-width:760px){.alert-toast{left:14px;bottom:82px;width:min(350px,calc(100vw - 28px));max-width:none}}
