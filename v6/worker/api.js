@@ -139,7 +139,7 @@ async function handleRequest(request,env){
       try{return json(await scanInvoice(env,b))}catch(e){return fail(e.message.startsWith('Provider')?'Gemini invoice extraction unavailable':e.message,400)}
     }
     if(path==='/api/dataset' &&method==='GET')return json({rows:await readRows(env,key)});
-    if(path==='/api/dataset'&&method==='PUT'){const rows=validate((await body(request)).rows);await env.BUCKET.put(key,JSON.stringify(rows));return json({rows_saved:rows.length})}
+    if(path==='/api/dataset'&&method==='PUT'){const rows=validate((await body(request)).rows),previous=await readRows(env,key),stock=await readJSON(env,scope+'actual_stock.json',{items:{},movements:[]});const tracked=new Set(stock.movements.filter(m=>m.orderId).map(m=>m.orderId));const protectedRows=previous.filter(r=>tracked.has(r.order_id)||r.order_id.startsWith('order-'));const candidate=rows.filter(r=>tracked.has(r.order_id)||r.order_id.startsWith('order-'));const fingerprint=r=>JSON.stringify([r.date,r.order_id,r.product,r.units,r.price,r.cost,r.stock,r.service===true,r.customer_id||'']);if(JSON.stringify(protectedRows.map(fingerprint).sort())!==JSON.stringify(candidate.map(fingerprint).sort()))return fail('Import cannot remove or modify recorded orders. Keep the original order rows unchanged.',409);await env.BUCKET.put(key,JSON.stringify(rows));return json({rows_saved:rows.length})}
     if(path==='/api/sales'&&method==='POST'){
       const b=await body(request);if(typeof b.units!=='number'||b.units<=0)return fail('Quantity must be positive');
       const row=validate([{...b,order_id:'sale-'+crypto.randomUUID()}])[0];

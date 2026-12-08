@@ -9,3 +9,6 @@
 7. AI action ideas use available recorded financial evidence; verify any suggestion before acting.
 
 No accounting, payment-provider or POS connector is implied by this workflow. Actual external provider activation, independent security review and real customer validation remain pending.
+
+## Reporting and integrity (16.0)
+Select 7, 30 or 90 days, then Revenue or Gross profit. Select a recorded bar to inspect the day; the transaction history explains the totals (up to 100 lines shown). Imported dataset replacements cannot remove or change orders recorded through the actual order form. Stock movements carry a retry identifier to prevent duplicate submission.

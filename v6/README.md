@@ -1,4 +1,4 @@
-# BizPilot AI 15.0 — Actual Business Operations
+# BizPilot AI 16.0 — Evidence-first Operations
 
 Founder & Developer: Rahul Kumar
 

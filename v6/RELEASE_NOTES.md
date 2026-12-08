@@ -1,3 +1,9 @@
+## 16.0 — Evidence-first Operations
+
+- Server-filtered 7/30/90-day sales reports, clickable signed revenue/profit chart and transaction history.
+- Protect recorded orders from destructive dataset replacements; stock receipt retry protection.
+- Existing provider and customer validation gates remain open.
+
 ## 15.0 — Actual Business Operations
 
 - Empty actual workspace by default, explicit sample opt-in.

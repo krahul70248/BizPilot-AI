@@ -21,3 +21,7 @@ const service={date,requestId:randomUUID(),confirm:true,lines:[{product:'QA serv
 const impact=await j('impact');assert.equal(impact.metrics.find(x=>x.id==='recordedRevenue').value,1000);
 assert.equal((await j('adaptive')).finance.stockRisks,1);
 console.log('Actual workflow: empty defaults, physical stock receipts, atomic multi-line order, revenue and cost math, basket grouping, low stock alert, service sale, duplicate and insufficient stock prevention, isolation, financial action ideas input passed.');
+const short=await j('real/snapshot?days=7');assert.equal(short.days.length,7);assert.equal(short.revenue,1000);assert.equal(short.transactions.length,3);assert.equal(short.transactions.reduce((s,r)=>s+r.revenue,0),short.revenue);assert.equal((await j('real/snapshot?days=90')).days.length,90);assert.equal((await call('real/snapshot?days=100')).status,400);
+const receipt={...movement('QA A',2,5,'receipt'),requestId:randomUUID()};await j('real/stock','POST',receipt);assert.equal((await call('real/stock','POST',receipt)).status,409);assert.equal((await j('real/snapshot')).inventory.find(x=>x.product==='QA A').quantity,7);
+const saved=(await j('dataset')).rows;assert.equal((await call('dataset','PUT',{rows:saved.slice(1)})).status,409);assert.equal((await j('dataset')).rows.length,3);await j('dataset','PUT',{rows:saved});
+console.log('16.0: reporting periods, transaction reconciliation, duplicate movement prevention and protected recorded-order import passed.');
