@@ -1,3 +1,7 @@
+## 12.0 — Evidence-to-impact intelligence
+
+Added risk radar, decision memory, reviewed outcomes, virtual boardroom and expansion scenario. No autonomous external actions.
+
 ## 11.0 — Launch readiness checklist
 
 Added record-based setup checklist, private export structure validation and pilot privacy disclosure. Full recovery, legal review, independent audit and live merchant approvals remain pending.

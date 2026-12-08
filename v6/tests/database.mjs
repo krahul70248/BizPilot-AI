@@ -200,3 +200,18 @@ assert.equal((await j('/api/readiness/export-check','POST',{export:exported,conf
 assert.equal((await call('/api/readiness/export-check','POST',{export:{...exported,records:{}},confirm:true})).status,400);
 assert.deepEqual((await j('/api/dataset')).rows,exported.records['dataset.json']);
 console.log('11.0: scoped launch checklist, export validation, consent and non-destructive review passed.');
+const intel=await j('/api/intelligence');assert.equal(intel.snapshot.metrics.length,4);
+assert.equal((await j('/api/intelligence','GET',undefined,'other')).snapshot.coverage.sales,0);
+const signal=intel.snapshot.metrics.find(m=>m.value>0&&m.coverage);assert.ok(signal);
+assert.equal((await call('/api/intelligence/approve','POST',{metricId:signal.id,confirm:false})).status,400);
+const decision=(await j('/api/intelligence/approve','POST',{metricId:signal.id,confirm:true})).decision;assert.equal(decision.baseline,signal.value);
+assert.equal((await call('/api/intelligence/approve','POST',{metricId:signal.id,confirm:true})).status,409);
+assert.equal((await call('/api/intelligence/outcome','POST',{id:decision.id,evidence:'QA',confirm:true},'other')).status,404);
+const reviewed=(await j('/api/intelligence/outcome','POST',{id:decision.id,evidence:'QA observation',confirm:true})).decision;assert.equal(reviewed.change,0);assert.equal(reviewed.status,'Reviewed');
+assert.equal((await call('/api/intelligence/boardroom','POST',{consent:false})).status,400);
+const sim=await j('/api/intelligence/expansion','POST',{market:'QA',currency:'USD',units:100,price:30,unitCost:15,fixed:500,fx:80});assert.equal(sim.profit,1000);assert.equal(sim.profitINR,80000);assert.equal(sim.breakEven,34);
+console.log('12.0: recorded risk, approval, decision history, isolation, outcome comparison and expansion math passed.');
+assert.equal((await j('/api/dataset','PUT',{rows:[{date:today,product:'PRIVATE_QA_NAME',units:2,price:10,cost:20,stock:0,order_id:'qa-boardroom'}]},'boardroom-qa')).rows_saved,1);
+globalThis.fetch=async(url,opt)=>{assert.ok(url.includes('generativelanguage.googleapis.com'));assert.ok(!opt.body.includes('PRIVATE_QA_NAME'));const req=JSON.parse(opt.body);assert.ok(req.systemInstruction.parts[0].text.includes('CEO, CFO, Marketing and Operations'));return Response.json({candidates:[{content:{parts:[{text:'CEO: Review margins. CFO: Evaluate recorded loss. Marketing: Review leads. Operations: Check cost.'}]}}]})};
+assert.equal((await j('/api/intelligence/boardroom','POST',{consent:true},'boardroom-qa')).provider,'Gemini');
+console.log('12.0 boardroom: mocked Gemini aggregate consent and customer/product-name exclusion passed.');

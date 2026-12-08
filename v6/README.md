@@ -1,6 +1,13 @@
-# BizPilot AI 11.0
+# BizPilot AI 12.0
 
 Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+
+## 12.0 — Evidence-to-impact intelligence
+
+- Recorded risk and revenue-leak indicators with evidence coverage, explicit owner approval and observed outcome journal.
+- Gemini virtual boardroom with four perspectives in one consent-gated response; numeric reviewed history only.
+- Expansion scenario with manual currency assumptions, break-even and profit calculations. No market forecast.
+- No autonomous transactions or causal impact claims. Provider approvals, independent audit and production recovery remain pending.
 
 ## 11.0 — Launch readiness checklist
 

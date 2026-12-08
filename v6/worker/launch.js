@@ -96,3 +96,43 @@ async function readinessApi(path,method,request,env,scope,key,profile){
  }
  return null;
 }
+
+// Intelligence loop: only recorded values, explicit approvals and observed outcomes.
+function intelligenceSnapshot(rows,cash,invoices,leads,today){
+ const from=day(today,-29),recent=rows.filter(r=>r.date>=from&&r.date<=today),ledger=cash.filter(r=>r.date>=from&&r.date<=today),overdue=invoices.filter(i=>i.status==='Unpaid'&&i.due<today);
+ const loss=recent.reduce((n,r)=>n+Math.max(0,(r.cost-r.price)*r.units),0);
+ const net=ledger.reduce((n,r)=>n+(r.kind==='in'?r.amount:-r.amount),0);
+ const follow=leads.filter(l=>!['Won','Lost'].includes(l.stage)&&l.followUp&&l.followUp<=today).length;
+ const metrics=[
+ {id:'overdue',role:'CFO',title:'Overdue receivables',value:overdue.reduce((n,i)=>n+i.amount/100,0),unit:'INR',coverage:invoices.length,action:'Review overdue invoices and confirm customer follow-up.',basis:'Unpaid invoices past due; not guaranteed recovery.'},
+ {id:'margin',role:'Operations',title:'Below-cost sales loss',value:loss,unit:'INR',coverage:recent.length,action:'Review below-cost pricing and unit costs before changing prices.',basis:'Recorded sale price below recorded cost, last 30 days.'},
+ {id:'cash',role:'CFO',title:'Negative recorded cash movement',value:Math.max(0,-net),unit:'INR',coverage:ledger.length,action:'Review outgoing expenses and expected collections.',basis:'Negative net recorded movement, not bank balance or forecast.'},
+ {id:'leads',role:'Marketing',title:'Leads requiring follow-up',value:follow,unit:'count',coverage:leads.length,action:'Review open leads and prioritize overdue follow-ups.',basis:'Open lead follow-up date reached.'}];
+ return {asOf:today,metrics,coverage:{sales:recent.length,cash:ledger.length,invoices:invoices.length,leads:leads.length},revenue:recent.reduce((n,r)=>n+r.units*r.price,0),grossProfit:recent.reduce((n,r)=>n+r.units*(r.price-r.cost),0)};
+}
+async function intelligenceApi(path,method,request,env,scope,key,profile){
+ const recordKey=scope+'intelligence_decisions.json',today=iso(new Date());
+ const [rows,cash,invoices,leads,decisions]=await Promise.all([readRows(env,key),readJSON(env,scope+'cash.json',[]),readJSON(env,scope+'billing.json',[]),readJSON(env,scope+'leads.json',[]),readJSON(env,recordKey,[])]);
+ const snapshot=intelligenceSnapshot(rows,cash,invoices,leads,today);
+ if(path==='/api/intelligence'&&method==='GET')return json({snapshot,decisions,notice:'Observed changes are not proof that an action caused them. Missing records are not verified zeros.'});
+ if(path==='/api/intelligence/approve'&&method==='POST'){
+  const b=await body(request),m=snapshot.metrics.find(x=>x.id===b.metricId);if(b.confirm!==true||!m||!m.coverage||m.value<=0)return fail('Approve an active recorded signal');
+  if(decisions.some(d=>d.metricId===m.id&&d.status==='Approved'))return fail('An open decision already exists',409);if(decisions.length>=500)return fail('Decision limit reached');
+  const d={id:crypto.randomUUID(),metricId:m.id,title:m.title,action:m.action,unit:m.unit,baseline:m.value,baselineCoverage:m.coverage,baselineAsOf:today,status:'Approved',createdAt:new Date().toISOString()};decisions.push(d);await env.BUCKET.put(recordKey,JSON.stringify(decisions));return json({decision:d});
+ }
+ if(path==='/api/intelligence/outcome'&&method==='POST'){
+  const b=await body(request),d=decisions.find(x=>x.id===b.id);if(!d||d.status!=='Approved')return fail('Open decision not found',404);if(b.confirm!==true)return fail('Confirm outcome review');
+  const m=snapshot.metrics.find(x=>x.id===d.metricId);if(!m?.coverage)return fail('No comparable current records');d.evidence=shortText(b.evidence,500);d.outcome=m.value;d.outcomeCoverage=m.coverage;d.outcomeAsOf=today;d.change=d.baseline-d.outcome;d.status='Reviewed';d.reviewedAt=new Date().toISOString();await env.BUCKET.put(recordKey,JSON.stringify(decisions));return json({decision:d});
+ }
+ if(path==='/api/intelligence/boardroom'&&method==='POST'){
+  const b=await body(request);if(b.consent!==true)return fail('Explicit consent required');if(!env.GEMINI_API_KEY)return fail('Gemini not configured',503);if(!snapshot.metrics.some(m=>m.coverage))return fail('Record actual business activity first');
+  const history=decisions.filter(d=>d.status==='Reviewed').slice(-10).map(d=>({metricId:d.metricId,baseline:d.baseline,outcome:d.outcome,unit:d.unit,baselineCoverage:d.baselineCoverage,outcomeCoverage:d.outcomeCoverage}));
+  try{const answer=await generate(env,{systemInstruction:{parts:[{text:'Act as a virtual boardroom with CEO, CFO, Marketing and Operations perspectives. Give each perspective one evidence-linked action and a shared priority. Use only supplied aggregate metrics and observed history. State data gaps. Never invent amounts, claim causality or guarantee financial results. Do not execute actions. Answer in requested language.'}]},contents:[{role:'user',parts:[{text:JSON.stringify({industry:profile.industry,size:profile.size,snapshot,history,language:b.language==='hi'?'Hindi':'English'})}]}],generationConfig:{temperature:0.2,maxOutputTokens:900}});return json({answer,provider:'Gemini'})}catch{return fail('Gemini unavailable; use recorded signals',502)}
+ }
+ if(path==='/api/intelligence/expansion'&&method==='POST'){
+  const b=await body(request),market=shortText(b.market,80),currency=b.currency;if(!Object.hasOwn(globalCurrencies,currency)||![b.units,b.price,b.unitCost,b.fixed,b.fx].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e8)||b.fx<=0||b.price<=0)return fail('Enter valid scenario assumptions');
+  const revenue=b.units*b.price,cost=b.units*b.unitCost+b.fixed,profit=revenue-cost;
+  return json({market,currency,revenue,cost,profit,profitINR:profit*b.fx,breakEven:b.price>b.unitCost?Math.ceil(b.fixed/(b.price-b.unitCost)):null,notice:'Assumptions only, not a market forecast. Exchange rate is manually entered; taxes, regulation and demand not verified.'});
+ }
+ return null;
+}
