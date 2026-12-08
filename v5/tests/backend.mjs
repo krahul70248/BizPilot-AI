@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync('dist/server/index.js')).toString('base64'));
-const stored=new Map();const env={BUCKET:{get:async k=>stored.has(k)?{json:async()=>JSON.parse(stored.get(k))}:null,put:async(k,v)=>stored.set(k,v)}};
+const stored=new Map();const env={ALLOW_LEGACY_TEST:'true',BUCKET:{get:async k=>stored.has(k)?{json:async()=>JSON.parse(stored.get(k))}:null,put:async(k,v)=>stored.set(k,v)}};
 const call=(path,method='GET',data,user='rahul',business='default')=>worker.fetch(new Request('https://example.test'+path,{method,headers:{Origin:'https://example.test','Content-Type':'application/json',...(user?{'oai-authenticated-user-id':user}:{}),'x-business-id':business},body:data===undefined?undefined:JSON.stringify(data)}),env);
 const j=async(...args)=>(await call(...args)).json();
 assert.equal((await call('/')).status,200);

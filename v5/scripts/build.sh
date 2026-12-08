@@ -6,6 +6,8 @@ mkdir -p dist/server dist/.openai
 node --input-type=module <<'JS'
 import {readFileSync,writeFileSync} from 'node:fs';
 const assets={};for(const [file,type] of [['index.html','text/html'],['style.css','text/css'],['app.js','text/javascript']])assets['/'+file]=[type+'; charset=utf-8',readFileSync('frontend/'+file,'utf8')];
-writeFileSync('dist/server/index.js','const ASSETS='+JSON.stringify(assets)+';\n'+readFileSync('worker/analytics.js','utf8')+'\n'+readFileSync('worker/enterprise.js','utf8')+'\n'+readFileSync('worker/api.js','utf8'));
+writeFileSync('dist/server/index.js','const ASSETS='+JSON.stringify(assets)+';\n'+readFileSync('worker/database.js','utf8')+'\n'+readFileSync('worker/integrations.js','utf8')+'\n'+readFileSync('worker/analytics.js','utf8')+'\n'+readFileSync('worker/enterprise.js','utf8')+'\n'+readFileSync('worker/api.js','utf8'));
 JS
-if [ -f .openai/hosting.json ]; then cp .openai/hosting.json dist/.openai/hosting.json; else printf '{"r2":"BUCKET"}\n' > dist/.openai/hosting.json; fi
+if [ -f .openai/hosting.json ]; then cp .openai/hosting.json dist/.openai/hosting.json; else printf '{"r2":"BUCKET","d1":"DB"}\n' > dist/.openai/hosting.json; fi
+
+cp -r drizzle dist/drizzle

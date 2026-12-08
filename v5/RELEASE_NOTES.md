@@ -37,3 +37,10 @@
 - Commercial billing and sandbox payment association.
 - Role-limited member report invitations and revocation, recent activity, CSP.
 - Preserved 3.x/4.x features and added enterprise regression tests. External merchant and WhatsApp connections are not activated.
+
+# Release 5.1.0
+
+- D1 transactional record store with lazy legacy fallback and optimistic conflict checks.
+- Real provider integration code for owner-scoped Razorpay live links and approved Meta WhatsApp templates; disabled by default until server credentials are configured.
+- Durable provider request IDs, uncertain-result handling, security event records and scope checks.
+- Actual SQLite concurrency tests and mocked provider tests. No live provider transactions or messages performed.

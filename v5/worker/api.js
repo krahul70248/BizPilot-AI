@@ -63,12 +63,12 @@ async function scanInvoice(env,b){
   if(!Array.isArray(result.items))throw Error('Invalid invoice response');
   return {date:typeof result.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(result.date)?result.date:null,items:result.items.slice(0,100).filter(x=>x&&typeof x.product==='string'&&x.product.trim()).map(x=>({product:x.product.slice(0,120),units:typeof x.units==='number'&&Number.isFinite(x.units)&&x.units>=0?x.units:null,price:typeof x.price==='number'&&Number.isFinite(x.price)&&x.price>=0?x.price:null})),provider:'Gemini'};
 }
-export default {async fetch(request,env){
+async function handleRequest(request,env){
   const url=new URL(request.url),path=url.pathname,method=request.method;
   if(!path.startsWith('/api/')){const asset=ASSETS[path==='/'?'/index.html':path];return asset&&method==='GET'?new Response(asset[1],{headers:{'Content-Type':asset[0],'X-Content-Type-Options':'nosniff','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer'}}):new Response('Not found',{status:404})}
   if(method!=='GET'&&request.headers.get('Origin')!==url.origin)return fail('Same-origin request required',403);
   try{
-    if(path==='/api/health'&&method==='GET')return json({status:'ok',gemini_configured:!!env.GEMINI_API_KEY,payment_test_configured:paymentReady(env)});
+    if(path==='/api/health'&&method==='GET')return json({status:'ok',gemini_configured:!!env.GEMINI_API_KEY,payment_test_configured:paymentReady(env),database_configured:!!env.DB});
     const prefix=await ownerPrefix(request);
     if(!prefix)return fail('Sign in to access your business data',401);
     if(path.startsWith('/api/team/')){const response=await memberApi(path,method,request,env,prefix);return response||fail('Not found',404)}
@@ -82,6 +82,7 @@ export default {async fetch(request,env){
     const business=businessId(request.headers.get('x-business-id')||'default');
     if(!(await businessList(env,prefix)).some(b=>b.id===business))return fail('Business not found',404);
     const scope=prefix+'businesses/'+business+'/',key=scope+'dataset.json';
+    if(path.startsWith('/api/integrations/')){const response=await integrationApi(path,method,request,env,prefix,business,scope);return response||fail('Not found',404)}
     if(path.startsWith('/api/enterprise/')){const response=await enterpriseApi(path,method,request,env,prefix,scope,key);return response||fail('Not found',404)}
     if(path==='/api/profile'&&method==='PUT'){
       const b=await body(request),name=typeof b.name==='string'?b.name.trim():'';
@@ -135,4 +136,5 @@ export default {async fetch(request,env){
     if(path==='/api/assistant'&&method==='POST'){const b=await body(request);if(b.share_aggregates!==true)return fail('Consent required');if(!env.GEMINI_API_KEY)return fail('Gemini key not configured',503);if(typeof b.question!=='string'||!b.question.trim()||b.question.length>1000)return fail('Invalid question');const rows=b.rows!==undefined?validate(b.rows):await readRows(env,key);if(!rows.length)return fail('No saved transactions');const a=analyze(rows,...settings(b.lead,b.safety));try{return json({answer:await gemini(env,b.question,a),provider:'Gemini'})}catch{return fail('Gemini request failed; check credentials, model or quota',502)}}
     return fail('Not found',404);
   }catch(e){return fail(e instanceof SyntaxError?'Invalid JSON':e.message||'Request failed')}
-}};
+}
+export default {fetch:(request,env)=>runWithDatabase(request,env,handleRequest)};

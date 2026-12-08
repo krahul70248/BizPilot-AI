@@ -1,12 +1,13 @@
-# BizPilot AI 5.0 — Enterprise Intelligence Platform
+# BizPilot AI 5.1 — Enterprise Intelligence Platform
 
 **Founder & Developer: Rahul Kumar.**
 
 Intelligence for every business: a full-stack operating workspace combining daily sales, inventory, Gemini decision support, CRM, cash forecasts, expansion modeling, billing and restricted team reporting.
 
-[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [5.0 documentation](v5/README.md) · [Release notes](v5/RELEASE_NOTES.md)
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [5.1 documentation](v5/README.md) · [Release notes](v5/RELEASE_NOTES.md)
 
 ## Release highlights
+- 5.1: D1 transactional records, atomic invite redemption, live Razorpay and approved WhatsApp Cloud API configuration gates, durable provider operation IDs and security activity.
 - AI action plans, rule-based loss review, and multi-workspace command center.
 - CRM pipeline and follow-ups, consented AI pipeline advice, manual WhatsApp drafts.
 - Expansion digital twin: break-even, contribution and payback estimates.
@@ -14,9 +15,9 @@ Intelligence for every business: a full-stack operating workspace combining dail
 - Role-limited, revocable aggregate report access, activity records, CSP and owner isolation.
 - Founder profile, persistent themes and simplified navigation. All previous modules retained.
 
-**Run locally:** `cd v5 && npm test && npm run dev` (Node.js 22+ and Bash).
+**Run locally:** `cd v5 && npm test && npm run dev` (Node.js 22.13+ and Bash).
 
-This is an investor-demo MVP, not certified enterprise software. Live payments, official WhatsApp API, transactional multi-user storage and independent security review are not yet available. See [security and realistic scope](v5/README.md#security-and-realistic-scope).
+This is an investor-demo MVP, not certified enterprise software. Live Razorpay and official WhatsApp API code is implemented but credentials and real-provider verification remain pending. D1 storage is transactional; independent security review and production readiness remain launch gates. See [security and realistic scope](v5/README.md#security-and-realistic-scope).
 
 ---
 
