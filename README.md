@@ -1,3 +1,23 @@
+# BizPilot AI 4.0 — Business Intelligence & Operations
+
+**Business decision support for small shops, growing companies and enterprise-oriented teams.** A clean dashboard combines transaction analytics, planning, a floating Gemini copilot, cash tracking and sandbox payment links.
+
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [v4 documentation](v4/README.md) · [Release notes](v4/RELEASE_NOTES.md)
+
+![Actual v4 preview: floating copilot](v4/docs/v4-copilot.jpg)
+
+## What's new
+- Nine industry presets and three business-size profiles.
+- Premium light/dark dashboard and persistent floating assistant.
+- Cash ledger, scenario lab, reviewed invoice scanning and action briefing.
+- Razorpay sandbox payment links with server-to-server status verification.
+- Automated regression, isolation and mocked payment tests.
+
+**Run v4 locally:** `cd v4 && npm test && npm run dev` (Node.js 22+ and Bash). The payment module requires merchant test credentials; no real payments are enabled. See [security and production-readiness limitations](v4/README.md#engineering-status-and-limits). This is a functional investor-demo MVP, not a certified enterprise ERP.
+
+---
+
+## Previous versions
 # BizPilot AI 3.0 — Retail Decision Intelligence
 
 A practical business analytics workspace for small retailers: turn sales CSVs into forecasts, inventory decisions, scenario estimates and grounded Gemini recommendations.
