@@ -71,3 +71,6 @@
 # Release 8.0.0
 - Commerce hub, owner-gated UPI invoice links and exact reconciliation, GST estimates, reminder drafts, renewals, risk flags and record search.
 - PWA manifest and anonymous offline calculator; no private records cached.
+
+# Release 8.1.0
+- Merchant-owned hosted checkout links, tenant isolation, allowed provider URLs and manual receipt reconciliation. No automatic connected-account onboarding yet.

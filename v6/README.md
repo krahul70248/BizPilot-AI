@@ -1,4 +1,4 @@
-# BizPilot AI 8.0
+# BizPilot AI 8.1
 
 Retail decision intelligence designed for small business owners. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
 
@@ -189,3 +189,6 @@ The owner-scoped Global business hub adds currency-separated receipts and expens
 
 ## 8.0 — Intelligent commerce
 The Commerce & payments hub includes invoice-linked live-only Razorpay UPI requests (merchant configuration and eligibility required), exact provider-state verification before reconciliation, editable reminder drafts, GST **estimates only**, renewal tracking (not automatic collection), rule-based risk flags, keyword search, and browser-dependent numeric voice entry. PWA manifest and anonymous offline calculator are provided; private business records are never cached. No live provider payment was tested. Dynamic UPI QR, automated reminders/charges, compliant GST issuance, AI fraud detection and offline record synchronization remain separate future work.
+
+## 8.1 — Merchant-owned checkout
+Each business can attach its own invoice-specific official Razorpay, Stripe or PayPal hosted checkout URL. The provider account owner handles KYC and settlement. Links are owner/business scoped, no API keys are collected, and manual reconciliation requires a receipt reference and explicit confirmation; it is never labeled provider verified. Automated connected-account onboarding requires approved partner/platform credentials and a separate integration. Site access remains owner-private.

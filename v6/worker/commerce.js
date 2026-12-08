@@ -3,6 +3,7 @@ function commerceTax(quantity,price,rate,mode){if(![quantity,price,rate].every(N
 async function commerceApi(path,method,request,env,prefix,business,scope,key,profile){
  const billsKey=scope+'billing.json',subKey=scope+'renewals.json',today=iso(new Date()),ready=integrationAllowed(env,prefix,business)&&liveReady(env);
  const getBills=()=>readJSON(env,billsKey,[]);
+ const hostedKey=scope+'merchant_hosted_links.json';
  if(path==='/api/commerce'&&method==='GET'){
   const [invoices,renewals,cash,rows,leads]=await Promise.all([getBills(),readJSON(env,subKey,[]),readJSON(env,scope+'cash.json',[]),readRows(env,key),readJSON(env,scope+'leads.json',[])]);
   const unpaid=invoices.filter(i=>i.status==='Unpaid'),overdue=unpaid.filter(i=>i.due<today),due=renewals.filter(r=>r.status==='Active'&&r.next<=today),flags=[];
@@ -12,6 +13,29 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
   const movement=cash.reduce((n,e)=>n+(e.kind==='in'?e.amount:-e.amount),0);if(movement<0)flags.push('Recorded cash movement is negative. This is not a bank balance.');
   if(!rows.length)flags.push('No saved sales data; record actual transactions.');
   return json({invoices,renewals,leads:leads.map(l=>({name:l.name||l.customer||'',stage:l.stage})),today,ready,overdue:overdue.length,outstanding:unpaid.reduce((n,i)=>n+i.amount,0),flags});
+ }
+ if(path==='/api/commerce/merchant-links'&&method==='GET')return json({links:await readJSON(env,hostedKey,[])});
+ if(path==='/api/commerce/merchant-links'&&method==='POST'){
+  const b=await body(request);if(b.confirm!==true)return fail('Confirm merchant ownership and invoice amount');
+  const bills=await getBills(),invoice=bills.find(i=>i.id===b.invoiceId);if(!invoice||invoice.status!=='Unpaid')return fail('Unpaid invoice required',404);
+  if(typeof b.url!=='string'||b.url.length>2048)return fail('Invalid URL');let u;try{u=new URL(b.url)}catch{return fail('Invalid URL')}
+  const hosts={Razorpay:['rzp.io','razorpay.com','pages.razorpay.com'],Stripe:['buy.stripe.com','checkout.stripe.com'],PayPal:['paypal.me','www.paypal.com']};
+  if(u.protocol!=='https:'||u.username||u.password||u.port||!hosts[b.provider]?.includes(u.hostname)||u.pathname==='/'||u.hash)return fail('Use an official hosted checkout URL');
+  if(b.provider==='PayPal'&&u.hostname==='www.paypal.com'&&!u.pathname.startsWith('/paypalme/'))return fail('Use a PayPal.Me payment link');
+  if(b.provider==='Razorpay'&&u.hostname==='razorpay.com')return fail('Use an actual hosted payment link, not the Razorpay website');
+  const links=await readJSON(env,hostedKey,[]);if(links.some(l=>l.invoiceId===invoice.id))return fail('This invoice already has a merchant link',409);
+  if(links.some(l=>l.url===u.href))return fail('Payment link already attached; use an invoice-specific link',409);
+  const link={invoiceId:invoice.id,provider:b.provider,url:u.href,createdAt:new Date().toISOString(),status:'Owner supplied — not verified',amount:invoice.amount};
+  links.push(link);await env.BUCKET.put(hostedKey,JSON.stringify(links));return json({link});
+ }
+ if(path==='/api/commerce/merchant-links'&&method==='PUT'){
+  const b=await body(request);if(b.confirm!==true)return fail('Explicit confirmation required');const links=await readJSON(env,hostedKey,[]),link=links.find(l=>l.invoiceId===b.invoiceId);if(!link)return fail('Link not found',404);
+  if(b.action==='detach'){await env.BUCKET.put(hostedKey,JSON.stringify(links.filter(l=>l.invoiceId!==b.invoiceId)));return json({removed:true})}
+  if(b.action!=='record-manual')return fail('Invalid action');
+  const bills=await getBills(),invoice=bills.find(i=>i.id===b.invoiceId);if(!invoice||invoice.status!=='Unpaid')return fail('Invoice already reconciled',409);
+  const reference=shortText(b.reference,120);if(links.some(l=>l.reference===reference))return fail('Reference already recorded',409);
+  invoice.status='Manually recorded';invoice.paymentReference=reference;link.status='Owner recorded — not provider verified';link.reference=reference;
+  await env.BUCKET.put(billsKey,JSON.stringify(bills));await env.BUCKET.put(hostedKey,JSON.stringify(links));return json({invoice,link});
  }
  if(path==='/api/commerce/tax-draft'&&method==='POST'){
   const b=await body(request),calc=commerceTax(b.quantity,b.unitPrice,b.rate,b.mode);
@@ -28,7 +52,7 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
  if(path==='/api/commerce/upi'&&method==='POST'){
   if(!ready)return fail('Live UPI merchant activation required',503);const b=await body(request);if(b.confirm!==true)return fail('Explicit link creation approval required');
   const invoices=await getBills(),invoice=invoices.find(i=>i.id===b.invoiceId);if(!invoice||invoice.status!=='Unpaid')return fail('Unpaid invoice required',404);
-  const id=invoice.id;if(b.requestId!==id)return fail('Use invoice ID as request ID');const fp=await digestText(JSON.stringify([invoice.id,invoice.amount])),prior=await reserveOperation(env,prefix,business,id,'invoice-upi',fp);
+  if((await readJSON(env,hostedKey,[])).some(l=>l.invoiceId===invoice.id))return fail('Invoice already has a merchant-owned payment link',409);const id=invoice.id;if(b.requestId!==id)return fail('Use invoice ID as request ID');const fp=await digestText(JSON.stringify([invoice.id,invoice.amount])),prior=await reserveOperation(env,prefix,business,id,'invoice-upi',fp);
   if(prior)return prior.status==='succeeded'?json({payment:JSON.parse(prior.result)}):fail('Pending or uncertain request; reconcile provider first',409);
   const ref='bp_'+id.replaceAll('-','').slice(0,26);
   try{const p=await liveRazor(env,'payment_links','POST',{upi_link:true,amount:invoice.amount,currency:'INR',description:'Invoice '+invoice.number,reference_id:ref,accept_partial:false,notify:{sms:false,email:false},reminder_enable:false});

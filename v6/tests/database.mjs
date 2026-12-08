@@ -117,3 +117,12 @@ const linkReq={invoiceId:bill.id,requestId:bill.id,confirm:true};assert.equal((a
 assert.equal((await j('/api/commerce/upi/verify','POST',{requestId:bill.id})).invoice.status,'Paid (UPI verified)');
 assert.equal((await call('/api/commerce/upi/verify','POST',{requestId:bill.id},'other')).status,503);
 console.log('8.0: GST draft, renewal tracking, tenant isolation, mocked UPI invoice link and reconciliation passed.');
+const b81=(await j('/api/enterprise/billing','POST',{customer:'Merchant test',description:'Own link',quantity:1,unitPrice:50,due:today})).invoice;
+const m81={invoiceId:b81.id,provider:'Razorpay',url:'https://rzp.io/i/test',confirm:true};
+assert.equal((await call('/api/commerce/merchant-links','POST',{...m81,url:'https://rzp.io.evil.example/i/test'})).status,400);
+assert.equal((await call('/api/commerce/merchant-links','POST',m81,'other')).status,404);
+assert.equal((await j('/api/commerce/merchant-links','POST',m81)).link.status,'Owner supplied — not verified');
+assert.equal((await call('/api/commerce/merchant-links','POST',m81)).status,409);
+assert.equal((await j('/api/commerce/merchant-links','GET',undefined,'other')).links.length,0);
+assert.equal((await j('/api/commerce/merchant-links','PUT',{invoiceId:b81.id,action:'record-manual',reference:'receipt-X',confirm:true})).invoice.status,'Manually recorded');
+console.log('8.1 merchant-owned links: scope, URL validation, duplicate protection and explicit manual reconciliation passed.');
