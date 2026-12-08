@@ -1,3 +1,28 @@
+# BizPilot AI 6.0 — Adaptive Business Intelligence OS
+
+**Founder & Developer: Rahul Kumar.**
+
+> One platform. Every industry. Intelligence for the way real businesses operate.
+
+BizPilot AI changes operational KPIs, data-entry workflows and business actions based on the selected industry. It combines real recorded metrics with Gemini-assisted decisions, sales analytics, CRM, cash and billing tools in a private workspace.
+
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [6.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+
+## What's new in 6.0
+- Industry-aware dashboards for retail, restaurant, e-commerce, manufacturing, services, wholesale, freelance, startup and other businesses.
+- Real daily operations, transparent metrics, and retained industry-specific history.
+- Business DNA profile switching, custom module shortcuts and simplified navigation.
+- Consent-based Gemini Business Doctor, financial overview from saved data, founder page.
+- All previous tools retained. Existing D1 transactional storage and security protections preserved.
+
+**Run locally:** `cd v6 && npm test && npm run dev` (Node.js 22.13+).
+
+This is an investor-demo and commercial pilot, not a sector-specific ERP or a certified enterprise platform. Provider activation and production readiness gates remain documented.
+
+---
+
+## Previous releases
+
 # BizPilot AI 5.1 — Enterprise Intelligence Platform
 
 **Founder & Developer: Rahul Kumar.**
