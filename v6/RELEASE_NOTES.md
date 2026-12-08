@@ -1,3 +1,7 @@
+## 10.1 — Payment workflow usability
+
+Added inline unpaid invoice creation, empty-state guidance, and explicit merchant availability. Real provider approval remains required.
+
 ## 10.0 — Commercial readiness
 
 Added record-based risk and opportunity review, approved internal tasks, scenario simulation, appointment desk, and private operational export. External integrations remain gated.

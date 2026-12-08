@@ -1,6 +1,13 @@
-# BizPilot AI 10.0
+# BizPilot AI 10.1
 
 Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+
+## 10.1 — Payment workflow usability
+
+- Create an unpaid INR invoice directly in Commerce & payments; the new invoice is selected for attachment.
+- Clear eligibility, merchant status, error feedback and links to provider-hosted checkout setup; no fake checkout links.
+- Legacy Razorpay sandbox screen directs users to the merchant-owned checkout workflow. Provider credentials, merchant approval and real checkout links are still required.
+- No real transactions are initiated by invoice creation.
 
 ## 10.0 — Commercial readiness
 
