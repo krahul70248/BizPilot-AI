@@ -66,3 +66,12 @@ globalThis.fetch=async()=>Response.json({candidates:[{content:{parts:[{text:'Ana
 assert.equal((await j('/api/assistant','POST',{question:'Stock?',share_aggregates:true,rows})).answer,'Analysis only.');
 assert.deepEqual((await j('/api/dataset')).rows,saved);
 console.log('Actual sales append and non-destructive AI/budget analysis passed.');
+
+const coded=(await j('/api/sales','POST',{...sale,customer_id:'CUST-001',service:true})).rows.at(-1);
+assert.equal(coded.customer_id,'CUST-001');assert.equal(coded.service,true);
+assert.equal((await call('/api/sales','POST',{...sale,customer_id:'email@example.com'})).status,400);
+assert.equal((await j('/api/cash','POST',{title:'Rent',amount:1000,kind:'out',date:'2026-12-08',category:'Rent'})).entry.category,'Rent');
+const campaign={product:'Tea',audience:'local customers',offer:'10% off',channel:'WhatsApp',language:'Hindi'};
+assert.equal((await call('/api/marketing','POST',campaign)).status,400);
+assert.equal((await j('/api/marketing','POST',{...campaign,consent:true})).provider,'Gemini');
+console.log('Customer code validation, categorized expense and consented AI marketing passed.');

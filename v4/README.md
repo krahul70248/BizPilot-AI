@@ -59,3 +59,17 @@ Demo data is synthetic; no real customer data was used during testing. Cash move
 ## 4.0.1 — Actual daily operations
 
 Record sales and service revenue without CSV, append to private saved records, and restore saved data on startup. Gemini and budget analysis no longer overwrite stored data. Inventory predictions are for stocked products. Concurrent multi-user editing is not supported.
+
+## 4.2 — Practical business operations
+
+- Guided first-run setup: business name, nine industry presets and three size options.
+- Morning briefing: opt-in Gemini summary of working sales metrics, with industry and size context.
+- Daily action center and dismissible in-app alert notifications; no background notifications.
+- Customer intelligence: anonymous customer codes, distinct orders, repeat rate and top item. Optional CSV columns customer_id and service; no personal contact data required.
+- Service transactions excluded from stock recommendations. Existing smart pricing scenario lab uses explicit demand assumptions.
+- Expense categories and 30-day cash projection using the user-entered current balance and recorded cash flow. Not bank reconciliation.
+- Gemini campaign drafting (English or Hindi), with explicit consent and clearly labeled offline template fallback.
+- Hindi navigation and selected key workflow labels; some detailed help and text remain English. Persistent light/dark mode and reduced-motion support.
+- Existing invoice scanner, voice assistant, payment sandbox and all previous analytics retained.
+
+Testing includes customer-cohort calculations, cash-shortage estimates, pseudonymous-code validation, category storage, and mocked Gemini marketing. Local browser QA verified onboarding, actual sale storage, customer reporting, cash projection and Hindi navigation. Real Razorpay credentials are still necessary for sandbox checkout; no production payments are enabled.

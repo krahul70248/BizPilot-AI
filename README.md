@@ -1,4 +1,4 @@
-# BizPilot AI 4.0 — Business Intelligence & Operations
+# BizPilot AI 4.2 — Business Intelligence & Operations
 
 **Business decision support for small shops, growing companies and enterprise-oriented teams.** A clean dashboard combines transaction analytics, planning, a floating Gemini copilot, cash tracking and sandbox payment links.
 
@@ -7,6 +7,7 @@
 ![Actual v4 preview: floating copilot](v4/docs/v4-copilot.jpg)
 
 ## What's new
+- 4.2: guided onboarding, Gemini morning briefing and campaign drafts, in-app alerts, customer intelligence, cash shortage projection, expense categories, Hindi key workflow labels, and persistent theme.
 - 4.0.1: directly record actual sales/services, automatically restore saved data, and safely analyze working data without overwriting records.
 - Nine industry presets and three business-size profiles.
 - Premium light/dark dashboard and persistent floating assistant.

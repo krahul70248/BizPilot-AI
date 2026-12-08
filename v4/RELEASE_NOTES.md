@@ -21,3 +21,10 @@
 - Quick-start actions and direct actual sales/service recording.
 - Restore saved datasets on startup and prevent sample-data overwrite via AI or budget planning.
 - Added regression tests for isolated sale append and read-only analysis.
+
+# Release 4.2.0
+
+- Guided business setup, daily Gemini briefing, in-app alert popup, persistent theme, Hindi key labels and responsive improvements.
+- Added customer cohorts, categorized expenses and explicit 30-day cash shortage estimates.
+- Gemini marketing draft API with consent; retained offline templates.
+- Preserved all 4.0.1 functionality and payment sandbox; added regression coverage.
