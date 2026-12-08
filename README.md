@@ -7,6 +7,7 @@
 ![Actual v4 preview: floating copilot](v4/docs/v4-copilot.jpg)
 
 ## What's new
+- 4.0.1: directly record actual sales/services, automatically restore saved data, and safely analyze working data without overwriting records.
 - Nine industry presets and three business-size profiles.
 - Premium light/dark dashboard and persistent floating assistant.
 - Cash ledger, scenario lab, reviewed invoice scanning and action briefing.

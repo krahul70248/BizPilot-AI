@@ -52,3 +52,17 @@ assert.equal((await call('/api/payments/status','POST',{id:link.id},'someone-els
 assert.equal((await j('/api/payments/status','POST',{id:link.id})).link.status,'paid');
 assert.equal((await j('/api/cash')).entries.length,1); // payment status cannot silently create cash
 console.log('V4 checks passed: profile customization, cash isolation, sandbox-only payments, verified provider status.');
+const sale={date:'2026-12-08',product:'Consulting',units:2,price:500,cost:100,stock:0};
+assert.equal((await call('/api/sales','POST',sale,null)).status,401);
+assert.equal((await call('/api/sales','POST',{...sale,units:0})).status,400);
+const saved=(await j('/api/sales','POST',sale)).rows;
+assert.equal(saved.length,2);
+assert.equal(saved[1].product,'Consulting');
+assert.deepEqual((await j('/api/dataset')).rows,saved);
+assert.deepEqual((await j('/api/dataset','GET',undefined,'rahul',business.id)).rows,rows);
+assert.equal((await j('/api/budget','POST',{rows,amount:50})).plan[0].affordable,5);
+assert.deepEqual((await j('/api/dataset')).rows,saved);
+globalThis.fetch=async()=>Response.json({candidates:[{content:{parts:[{text:'Analysis only.'}]}}]});
+assert.equal((await j('/api/assistant','POST',{question:'Stock?',share_aggregates:true,rows})).answer,'Analysis only.');
+assert.deepEqual((await j('/api/dataset')).rows,saved);
+console.log('Actual sales append and non-destructive AI/budget analysis passed.');

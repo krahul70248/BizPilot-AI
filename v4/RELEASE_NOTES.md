@@ -15,3 +15,9 @@
 - Razorpay test payment links: server creation, verified provider status, no real money or merchant setup assumed.
 - Invoice import no longer mixes real invoice lines with synthetic demo transactions.
 - New tests for profile settings, cash isolation, test-only mode, payment ownership and verification.
+
+# Release 4.0.1
+
+- Quick-start actions and direct actual sales/service recording.
+- Restore saved datasets on startup and prevent sample-data overwrite via AI or budget planning.
+- Added regression tests for isolated sale append and read-only analysis.

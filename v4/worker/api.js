@@ -114,8 +114,14 @@ export default {async fetch(request,env){
     }
     if(path==='/api/dataset' &&method==='GET')return json({rows:await readRows(env,key)});
     if(path==='/api/dataset'&&method==='PUT'){const rows=validate((await body(request)).rows);await env.BUCKET.put(key,JSON.stringify(rows));return json({rows_saved:rows.length})}
+    if(path==='/api/sales'&&method==='POST'){
+      const b=await body(request);if(typeof b.units!=='number'||b.units<=0)return fail('Quantity must be positive');
+      const row=validate([{...b,order_id:'sale-'+crypto.randomUUID()}])[0];
+      const current=await readRows(env,key),rows=validate([...current,row]);await env.BUCKET.put(key,JSON.stringify(rows));return json({rows});
+    }
+    if(path==='/api/budget'&&method==='POST'){const b=await body(request);return json(budget(analyze(validate(b.rows),...settings(b.lead,b.safety)),Number(b.amount)))}
     if(path==='/api/budget'&&method==='GET'){const rows=await readRows(env,key);if(!rows.length)return fail('No saved transactions');return json(budget(analyze(rows,...settings(url.searchParams.get('lead')??7,url.searchParams.get('safety')??3)),Number(url.searchParams.get('amount'))))}
-    if(path==='/api/assistant'&&method==='POST'){const b=await body(request);if(b.share_aggregates!==true)return fail('Consent required');if(!env.GEMINI_API_KEY)return fail('Gemini key not configured',503);if(typeof b.question!=='string'||!b.question.trim()||b.question.length>1000)return fail('Invalid question');const rows=await readRows(env,key);if(!rows.length)return fail('No saved transactions');const a=analyze(rows,...settings(b.lead,b.safety));try{return json({answer:await gemini(env,b.question,a),provider:'Gemini'})}catch{return fail('Gemini request failed; check credentials, model or quota',502)}}
+    if(path==='/api/assistant'&&method==='POST'){const b=await body(request);if(b.share_aggregates!==true)return fail('Consent required');if(!env.GEMINI_API_KEY)return fail('Gemini key not configured',503);if(typeof b.question!=='string'||!b.question.trim()||b.question.length>1000)return fail('Invalid question');const rows=b.rows!==undefined?validate(b.rows):await readRows(env,key);if(!rows.length)return fail('No saved transactions');const a=analyze(rows,...settings(b.lead,b.safety));try{return json({answer:await gemini(env,b.question,a),provider:'Gemini'})}catch{return fail('Gemini request failed; check credentials, model or quota',502)}}
     return fail('Not found',404);
   }catch(e){return fail(e instanceof SyntaxError?'Invalid JSON':e.message||'Request failed')}
 }};
