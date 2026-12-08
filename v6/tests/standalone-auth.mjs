@@ -8,9 +8,20 @@ const call=(path,options={},e=env)=>worker.fetch(new Request(origin+path,options
 assert.equal((await call('/',{},{})).status,503);
 assert.equal((await call('/api/businesses',{headers:{'oai-authenticated-user-id':'forged'}})).status,401);
 assert.equal((await call('/auth/start',{method:'POST',body:new URLSearchParams({mode:'google'})})).status,403);
-let verified=true,subject='google-oauth2|alpha',verifier;
+let verified=true,subject='google-oauth2|alpha',verifier,tokenFault='';
+const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+const jwk={...await crypto.subtle.exportKey('jwk',pair.publicKey),kid:'test-key',alg:'RS256',use:'sig'};
+const digest=async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('base64url');
+async function signedToken(){
+ const now=Math.floor(Date.now()/1000),claims={iss:'https://example.auth0.com/',aud:'test',iat:now,exp:now+300,nonce:await digest('nonce:'+verifier),sub:subject};
+ if(tokenFault==='audience')claims.aud='other';if(tokenFault==='nonce')claims.nonce='wrong';if(tokenFault==='expiry')claims.exp=now-1;if(tokenFault==='issuer')claims.iss='https://wrong.example/';
+ const h=Buffer.from(JSON.stringify({alg:'RS256',kid:'test-key'})).toString('base64url'),p=Buffer.from(JSON.stringify(claims)).toString('base64url'),data=h+'.'+p;
+ const sig=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,new TextEncoder().encode(data))).toString('base64url');
+ return data+'.'+(tokenFault==='signature'? 'AAAA':sig);
+}
 globalThis.fetch=async(url,opt)=>{
- if(url.endsWith('/oauth/token')){verifier=JSON.parse(opt.body).code_verifier;assert.equal(JSON.parse(opt.body).client_secret,'test-secret');return Response.json({access_token:'mock'});}
+ if(url.endsWith('/oauth/token')){verifier=JSON.parse(opt.body).code_verifier;assert.equal(JSON.parse(opt.body).client_secret,'test-secret');return Response.json({access_token:'mock',id_token:await signedToken()});}
+ if(url.endsWith('/.well-known/jwks.json'))return Response.json({keys:[jwk]});
  assert.ok(url.endsWith('/userinfo'));return Response.json({sub:subject,email_verified:verified});
 };
 async function start(mode='google'){
@@ -28,9 +39,10 @@ assert.equal((await request('/api/businesses')).status,200);
 assert.equal((await request('/api/businesses','POST',{name:'Alpha business',industry:'Services',size:'Small'})).status,200);
 subject='auth0|beta';s=await start('signup');const beta=(await finish(s)).headers.getSetCookie().find(x=>x.startsWith('__Host-bp_session=')).split(';')[0];
 assert.equal((await (await request('/api/businesses','GET',undefined,beta)).json()).businesses.length,1);
+for(const fault of ['audience','nonce','expiry','issuer','signature']){tokenFault=fault;s=await start();const bad=await finish(s);assert.equal(bad.status,503);assert.equal(bad.headers.getSetCookie().length,0)}tokenFault='';
 verified=false;s=await start();assert.equal((await finish(s)).headers.getSetCookie().length,0);
 assert.equal((await call('/auth/logout',{method:'POST',headers:{cookie:session,Origin:origin}})).status,303);
 assert.equal((await request('/api/businesses')).status,401);
 DB.sqlite.prepare('UPDATE bp_auth_sessions SET expires=0').run();
 assert.equal((await request('/api/businesses','GET',undefined,beta)).status,401);
-console.log('Standalone auth: mocked provider exchange, PKCE, CSRF, replay, email verification, owner isolation, logout, expiry and forged platform header passed.');
+console.log('Standalone auth: mocked provider exchange, PKCE, CSRF, replay, email verification, owner isolation, logout, expiry and forged platform header, signed ID token, invalid audience/nonce/expiry/issuer/signature passed.');

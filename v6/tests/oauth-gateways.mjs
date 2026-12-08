@@ -32,6 +32,8 @@ const invoice=(await j('enterprise/billing','POST',{customer:'QA',description:'M
 for(const [provider,token,externalId,clientId] of [['Stripe','sk_test_QA1234567890123','cs_test_QA123',''],['Cashfree','synthetic-secret-12345','','cashfreeqa'],['PhonePe','synthetic-token-12345','',''],['PayPal','synthetic-token-12345','PAYPALQA123','']]){
  const r=await j('gateways/verify','POST',{provider,token,externalId,clientId,mode:'test',invoiceId:invoice.id,confirm:true});assert.equal(r.verified,true);assert.equal(r.mode,'test');
 }
-assert.equal((await j('commerce')).outstanding,10000);wrong=true;assert.equal((await call('gateways/verify','POST',{provider:'Stripe',token:'sk_live_QA1234567890123',externalId:'cs_live_QA123',mode:'live',invoiceId:invoice.id,confirm:true})).status,409);wrong=false;
+assert.equal((await j('commerce')).outstanding,10000);
+amount=10000.4;for(const [provider,token,externalId,clientId] of [['Cashfree','synthetic-secret-12345','','cashfreeqa'],['PayPal','synthetic-token-12345','PAYPALQA123','']])assert.equal((await call('gateways/verify','POST',{provider,token,externalId,clientId,mode:'test',invoiceId:invoice.id,confirm:true})).status,409);
+amount=10000;wrong=true;assert.equal((await call('gateways/verify','POST',{provider:'Stripe',token:'sk_live_QA1234567890123',externalId:'cs_live_QA123',mode:'live',invoiceId:invoice.id,confirm:true})).status,409);wrong=false;
 assert.equal((await j('gateways/verify','POST',{provider:'Stripe',token:'sk_live_QA1234567890123',externalId:'cs_live_QA123',mode:'live',invoiceId:invoice.id,confirm:true})).verified,true);assert.equal((await j('commerce')).outstanding,0);
-console.log('19.0: mocked OAuth state ownership/replay, encrypted token storage, refresh/sync, scheduled dispatch, disconnection, four merchant verification adapters, sandbox isolation and reference mismatch passed.');
+console.log('19.0: mocked OAuth state ownership/replay, encrypted token storage, refresh/sync, scheduled dispatch, disconnection, four merchant verification adapters, sandbox isolation and reference mismatch and fractional-paise rejection passed.');

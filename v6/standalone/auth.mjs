@@ -6,7 +6,7 @@ const hash=async s=>b64(await crypto.subtle.digest('SHA-256',enc.encode(s)));
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const cookie=(name,value,age)=>`__Host-bp_${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`;
 const read=(r,n)=>{const m=(r.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-bp_'+n+'='));const v=m.length===1?m[0].split('=')[1]:'';return /^[A-Za-z0-9_-]{43}$/.test(v)?v:null};
-const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
+const headers={'Strict-Transport-Security':'max-age=31536000','X-Frame-Options':'DENY','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const respond=(body,status=200,extra={})=>new Response(body,{status,headers:{...headers,...extra}});
 const redirect=(location,cookies=[])=>{const h=new Headers({...headers,Location:location});for(const c of cookies)h.append('Set-Cookie',c);return new Response(null,{status:303,headers:h})};
 function config(e,u){
@@ -20,16 +20,32 @@ async function session(r,e){
  return e.DB.prepare('SELECT subject FROM bp_auth_sessions WHERE token_hash=? AND expires>?').bind(await hash(v),Date.now()).first();
 }
 async function provider(c,path,options){const r=await fetch(c.base+path,{...options,redirect:'error',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Identity provider rejected request');return r.json()}
+// Restrict JWT algorithms and validate all authentication claims before accepting identity.
+const unpack=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function validateIdentity(c,e,token,nonce){
+ if(typeof token!=='string'||token.length>16000)throw Error('Invalid identity token');
+ const parts=token.split('.');if(parts.length!==3||parts.some(x=>! /^[A-Za-z0-9_-]+$/.test(x)))throw Error('Invalid identity token');
+ const [h,p,s]=parts,header=JSON.parse(new TextDecoder().decode(unpack(h))),claims=JSON.parse(new TextDecoder().decode(unpack(p)));
+ if(header.alg!=='RS256'||typeof header.kid!=='string'||header.kid.length>128)throw Error('Invalid signing key');
+ const jwks=await provider(c,'/.well-known/jwks.json',{}),matches=(jwks.keys||[]).filter(k=>k.kid===header.kid&&k.kty==='RSA'&&(!k.use||k.use==='sig')&&(!k.alg||k.alg==='RS256'));
+ if(matches.length!==1)throw Error('Unknown signing key');
+ const key=await crypto.subtle.importKey('jwk',matches[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+ if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,unpack(s),enc.encode(h+'.'+p)))throw Error('Invalid signature');
+ const now=Math.floor(Date.now()/1000),aud=Array.isArray(claims.aud)?claims.aud:[claims.aud];
+ if(claims.iss!==c.base+'/'||!aud.includes(e.AUTH0_CLIENT_ID)||(aud.length>1&&claims.azp!==e.AUTH0_CLIENT_ID)||(claims.azp&&claims.azp!==e.AUTH0_CLIENT_ID)||!Number.isInteger(claims.exp)||claims.exp<=now||!Number.isInteger(claims.iat)||claims.iat>now+60||claims.iat<now-600||claims.nonce!==nonce||typeof claims.sub!=='string'||!claims.sub||claims.sub.length>255)throw Error('Invalid identity claims');
+ return claims;
+}
 async function handler(r,e){
  const u=new URL(r.url),p=u.pathname,c=config(e,u),method=r.method;
  if(p==='/login'||p==='/auth')return method==='GET'?page(!!c):respond('Method not allowed',405);
  if(p==='/auth/start'){
   if(method!=='POST'||r.headers.get('Origin')!==u.origin)return respond('Forbidden',403);
   if(!c)return page(false);
-  const mode=(await r.formData()).get('mode');if(!['login','google','signup'].includes(mode))return respond('Invalid mode',400);
+  if(!/^application\/x-www-form-urlencoded(?:;|$)/i.test(r.headers.get('content-type')||'')||Number(r.headers.get('content-length'))>2048)return respond('Invalid request',400);
+  const raw=await r.text();if(raw.length>2048)return respond('Invalid request',400);const mode=new URLSearchParams(raw).get('mode');if(!['login','google','signup'].includes(mode))return respond('Invalid mode',400);
   const state=random(),verifier=random();await e.DB.prepare('DELETE FROM bp_auth_states WHERE expires<=?').bind(Date.now()).run();
   const created=await e.DB.prepare('INSERT INTO bp_auth_states(state_hash,verifier,expires) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM bp_auth_states)<10000').bind(await hash(state),verifier,Date.now()+600000).run();if(created.meta.changes!==1)return respond('Try again later',429);
-  const a=new URL(c.base+'/authorize');a.search=new URLSearchParams({response_type:'code',client_id:e.AUTH0_CLIENT_ID,redirect_uri:c.callback,scope:'openid email profile',state,code_challenge:await hash(verifier),code_challenge_method:'S256',prompt:'login'});
+  const a=new URL(c.base+'/authorize');a.search=new URLSearchParams({response_type:'code',client_id:e.AUTH0_CLIENT_ID,redirect_uri:c.callback,scope:'openid email profile',state,code_challenge:await hash(verifier),nonce:await hash('nonce:'+verifier),code_challenge_method:'S256',prompt:'login'});
   if(mode==='google')a.searchParams.set('connection','google-oauth2');if(mode==='signup')a.searchParams.set('screen_hint','signup');
   return redirect(a.href,[cookie('state',state,600)]);
  }
@@ -41,7 +57,8 @@ async function handler(r,e){
   const consumed=await e.DB.prepare('DELETE FROM bp_auth_states WHERE state_hash=?').bind(k).run();if(consumed.meta.changes!==1)return respond('Login already used.',400);
   const tokens=await provider(c,'/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id:e.AUTH0_CLIENT_ID,client_secret:e.AUTH0_CLIENT_SECRET,redirect_uri:c.callback,code,code_verifier:row.verifier})});
   if(typeof tokens.access_token!=='string')throw Error('Missing token');
-  const user=await provider(c,'/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token}});
+  const claims=await validateIdentity(c,e,tokens.id_token,await hash('nonce:'+row.verifier));
+  const user=await provider(c,'/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token}});if(user.sub!==claims.sub)throw Error('Identity mismatch');
   if(user.email_verified!==true||typeof user.sub!=='string'||!user.sub||user.sub.length>255)return page(true,'Verify your email with the identity provider, then sign in again.');
   const token=random(),previous=read(r,'session');if(previous)await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE token_hash=?').bind(await hash(previous)).run();
   await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE expires<=?').bind(Date.now()).run();
@@ -56,7 +73,7 @@ async function handler(r,e){
  if(!c)return p.startsWith('/api/')?respond('Independent authentication is not configured',503):p==='/'?page(false):([' /style.css',' /welcome.css',' /icon.svg'].map(x=>x.trim()).includes(p)&&method==='GET'?app.fetch(new Request(r,{headers:new Headers()}),e):respond('Unavailable',503));
  const identity=await session(r,e),h=new Headers(r.headers);for(const name of [...h.keys()])if(name.startsWith('oai-authenticated-'))h.delete(name);
  if(identity)h.set('oai-authenticated-user-id',identity.subject);
- if(!identity&&p==='/')return page(true);
+ if(!identity&&(p==='/'||p==='/index.html'))return page(true);
  const response=await app.fetch(new Request(r,{headers:h}),e);
  if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
  return response;
