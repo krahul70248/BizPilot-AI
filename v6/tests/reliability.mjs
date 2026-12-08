@@ -27,7 +27,8 @@ assert.equal((await invoke('/api/cash','POST',{date:now,kind:'in',amount:.001,ti
 assert.equal((await invoke('/api/enterprise/billing','POST',{customer:'QA',description:'Tiny',quantity:.001,unitPrice:.001,due:now})).status,400);
 assert.equal((await invoke('/api/commerce/tax-draft','POST',{quantity:.001,unitPrice:.001,rate:18,mode:'intra'})).status,400);
 const cash=await invoke('/api/cash','POST',{date:now,kind:'in',amount:100,title:'Synthetic recovery record'});assert.equal(cash.status,200);
-const asset=await invoke('/');assert.ok(asset.headers.get('content-security-policy').includes("object-src 'none'"));
+for(const path of ['/','/index.html','/login']){const landing=await invoke(path,'GET',undefined,null);assert.equal(landing.status,200);assert.equal(landing.headers.get('cache-control'),'no-store');assert.match(await landing.text(),/Continue with ChatGPT/)}
+const asset=await invoke('/');assert.equal(asset.headers.get('cache-control'),'no-store');assert.ok(asset.headers.get('content-security-policy').includes("object-src 'none'"));
 const dir=mkdtempSync(join(tmpdir(),'bizpilot-recovery-'));try{
  const file=join(dir,'backup.sqlite');await backup(DB.sqlite,file);
  const restored=localDatabase(file);
