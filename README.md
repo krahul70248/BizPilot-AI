@@ -71,7 +71,7 @@ Copy `.env.example` to `.env` and optionally configure:
 
 ```dotenv
 GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Get a key from [Google AI Studio](https://aistudio.google.com/apikey). Select a model your account supports. Never commit the real key.
