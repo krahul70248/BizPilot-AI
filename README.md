@@ -11,7 +11,7 @@ BizPilot AI changes operational KPIs, data-entry workflows and business actions 
 ## What's new in 9.1
 - Secure sign-in welcome page, anonymous health redaction, bounded JSON parsing, AI usage limits, and sandbox merchant scope.
 - Desktop browser QA of growth rule create/pause and full automated regression suite passed.
-- [Pilot launch checklist](v6/docs/pilot-launch.md): real provider verification, independent security review and public pilot remain gates.
+- [Pilot launch checklist](v6/docs/pilot-launch.md): live Gemini synthetic connectivity verified; real payment-provider verification, independent security review and public pilot remain gates.
 
 ## What's new in 9.0
 - Growth workspace with actual-record review rules, pause/resume and consent-gated Gemini growth advice.
