@@ -106,3 +106,14 @@ assert.equal((await call('/api/global/checkout','POST',checkout,'other')).status
 globalThis.fetch=async()=>Response.json({candidates:[{content:{parts:[{text:'HELLO'}]}}]});
 assert.equal((await j('/api/global/gemini-test','POST',{confirm:true})).ok,true);
 console.log('7.0: currency precision, separation, duplicate import, cohort retention, tenant isolation, mock Stripe idempotency and Gemini diagnostic passed.');
+const tax=await j('/api/commerce/tax-draft','POST',{quantity:2,unitPrice:100,rate:18,mode:'intra'});assert.deepEqual(tax.calculation,{base:20000,tax:3600,total:23600,cgst:1800,sgst:1800,igst:0});
+const renew=(await j('/api/commerce/renewals','POST',{name:'Pilot plan',amount:10,currency:'USD',next:today,interval:'Monthly'})).record;
+assert.equal((await j('/api/commerce')).renewals.length,1);assert.equal((await j('/api/commerce','GET',undefined,'other')).renewals.length,0);
+assert.equal((await j('/api/commerce/renewals','PUT',{id:renew.id,action:'cancel'})).record.status,'Cancelled');
+const bill=(await j('/api/enterprise/billing','POST',{customer:'Test customer',description:'Test invoice',quantity:1,unitPrice:100,due:today})).invoice;
+let reference,upiCalls=0;
+globalThis.fetch=async(url,opt)=>{if(opt.method==='POST'){upiCalls++;const b=JSON.parse(opt.body);assert.equal(b.upi_link,true);reference=b.reference_id;return Response.json({id:'plink_UPI123',amount:10000,currency:'INR',reference_id:reference,short_url:'https://rzp.io/i/mock'})}return Response.json({id:'plink_UPI123',amount:10000,currency:'INR',reference_id:reference,status:'paid',amount_paid:10000})};
+const linkReq={invoiceId:bill.id,requestId:bill.id,confirm:true};assert.equal((await j('/api/commerce/upi','POST',linkReq)).payment.id,'plink_UPI123');assert.equal((await j('/api/commerce/upi','POST',linkReq)).payment.id,'plink_UPI123');assert.equal(upiCalls,1);
+assert.equal((await j('/api/commerce/upi/verify','POST',{requestId:bill.id})).invoice.status,'Paid (UPI verified)');
+assert.equal((await call('/api/commerce/upi/verify','POST',{requestId:bill.id},'other')).status,503);
+console.log('8.0: GST draft, renewal tracking, tenant isolation, mocked UPI invoice link and reconciliation passed.');

@@ -1,4 +1,4 @@
-# BizPilot AI 7.0 — Adaptive Business Intelligence OS
+# BizPilot AI 8.0 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar.**
 
@@ -6,7 +6,11 @@
 
 BizPilot AI changes operational KPIs, data-entry workflows and business actions based on the selected industry. It combines real recorded metrics with Gemini-assisted decisions, sales analytics, CRM, cash and billing tools in a private workspace.
 
-[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [7.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [8.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+
+## What's new in 8.0
+- India-first commerce hub, invoice-linked UPI requests, verified reconciliation, reminders, GST estimates, renewals and risk flags.
+- Offline calculator and PWA manifest; no private records cached. Live merchant credentials still required.
 
 ## What's new in 7.0
 - Global hub: nine-currency ledger, mapped CSV bridge, operational signals, pilot retention, audit and Gemini diagnostic.

@@ -1,4 +1,4 @@
-# BizPilot AI 7.0
+# BizPilot AI 8.0
 
 Retail decision intelligence designed for small business owners. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
 
@@ -186,3 +186,6 @@ Nine illustrative catalogs change with industry, actual records are preserved, p
 
 ## 7.0 — Global operating hub
 The owner-scoped Global business hub adds currency-separated receipts and expenses (nine currencies, integer minor units), atomic mapped CSV imports with external ID deduplication, review-only operational signals, existing digital twin and Action & Impact links, recorded pilot cohort retention, database audit events, and an explicit synthetic Gemini diagnostic. Existing INR tools remain unchanged; balances are not converted or combined. Stripe Checkout is test-only, gated by STRIPE_TEST_SECRET and existing owner/business integration binding. No real charges, no automatic messages, no accounting certification. Tally/Zoho/Shopify CSV exports must be mapped to the neutral schema; direct API connections require separate credentials and implementation. Independent security and recovery verification remain required.
+
+## 8.0 — Intelligent commerce
+The Commerce & payments hub includes invoice-linked live-only Razorpay UPI requests (merchant configuration and eligibility required), exact provider-state verification before reconciliation, editable reminder drafts, GST **estimates only**, renewal tracking (not automatic collection), rule-based risk flags, keyword search, and browser-dependent numeric voice entry. PWA manifest and anonymous offline calculator are provided; private business records are never cached. No live provider payment was tested. Dynamic UPI QR, automated reminders/charges, compliant GST issuance, AI fraud detection and offline record synchronization remain separate future work.

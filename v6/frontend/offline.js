@@ -1,0 +1,1 @@
+document.querySelector('#calc').addEventListener('submit',e=>{e.preventDefault();const n=id=>Number(document.getElementById(id).value),base=n('q')*n('p'),tax=base*n('r')/100;document.getElementById('result').textContent='Base: '+base.toFixed(2)+' · Tax: '+tax.toFixed(2)+' · Total: '+(base+tax).toFixed(2)+' (same currency)';});

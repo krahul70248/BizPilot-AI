@@ -67,3 +67,7 @@
 - Currency-separated international ledger, atomic CSV bridge, cohort metrics, review-only signals, Trust Center and synthetic Gemini test.
 - Stripe sandbox checkout adapter; provider activation and real verification require configured merchant credentials.
 - Existing industry and Action & Impact workflows retained.
+
+# Release 8.0.0
+- Commerce hub, owner-gated UPI invoice links and exact reconciliation, GST estimates, reminder drafts, renewals, risk flags and record search.
+- PWA manifest and anonymous offline calculator; no private records cached.
