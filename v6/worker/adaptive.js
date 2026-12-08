@@ -52,10 +52,15 @@ async function adaptiveApi(path,method,request,env,prefix,scope,key,profile){
   const pref=await readJSON(env,prefKey,{});pref[industry]=[...new Set(b.modules)];await env.BUCKET.put(prefKey,JSON.stringify(pref));return json({modules:pref[industry]});
  }
  if(path==='/api/adaptive/doctor'&&method==='POST'){
-  const b=await body(request);if(b.consent!==true)return fail('Consent required');if(!env.GEMINI_API_KEY)return fail('Gemini not configured',503);
+  const b=await body(request);if(b.consent!==true&&b.local!==true)return fail('Consent required');
   const entries=await readJSON(env,logKey,[]),asOf=iso(new Date()),metrics=adaptiveMetrics(config,entries.filter(e=>e.industry===industry),asOf);
-  if(!metrics.some(x=>x.value!==null))return fail('Record actual operational data first');
-  try{return json({answer:await generate(env,{systemInstruction:{parts:[{text:'Give up to three practical operational observations and actions grounded only in supplied metrics. Identify missing data, avoid invented benchmarks or guarantees, and distinguish totals and ratios. No automatic actions.'}]},contents:[{role:'user',parts:[{text:JSON.stringify({industry,size:profile.size,metrics,asOf})}]}],generationConfig:{temperature:0.2,maxOutputTokens:650}}),provider:'Gemini'})}catch{return fail('Gemini unavailable',502)}
+  const known=metrics.filter(m=>m.value!==null),hi=b.language==='hi';
+  const local=(reason='')=>json({provider:'Local insights',answer:[reason,hi?'नमस्ते! आपके व्यवसाय की समीक्षा: '+industry:'Hello! Your '+industry+' business review:',...known.map(m=>m.label+': '+Number(m.value.toFixed(2))+(m.unit==='percent'?'%':m.unit==='inr'?' INR':'')+' ('+m.basis+')'),!known.length?(hi?'पहले दैनिक परिचालन डेटा दर्ज करें।':'No daily operational metrics yet. Record actual activity before assessing performance.'):hi?'इन मापों की समीक्षा करें और लक्ष्य तय करें।':'Review these recorded measures against your own targets; no external benchmark is assumed.',...config.actions.slice(0,3).map((a,i)=>(i+1)+'. '+a[1])].filter(Boolean).join('\n')});
+  if(b.local===true)return local();
+  if(!env.GEMINI_API_KEY)return local('Gemini not configured; showing local insights.');
+  if(!known.length)return local('No recorded operational data for Gemini analysis.');
+  try{return json({answer:await generate(env,{systemInstruction:{parts:[{text:'You are an industry-aware business advisor. Start with a friendly greeting. Respond in '+(hi?'Hindi':'English')+'. Give up to three practical operational observations and actions grounded only in supplied metrics. Identify missing data, avoid invented benchmarks or guarantees, and distinguish totals and ratios. No automatic actions. Do not assume grocery or retail.'}]},contents:[{role:'user',parts:[{text:JSON.stringify({industry,size:profile.size,metrics,asOf,briefing:b.briefing===true})}]}],generationConfig:{temperature:0.2,maxOutputTokens:650}}),provider:'Gemini'})}catch{return local('Gemini unavailable; showing local insights.')}
+
  }
  return null;
 }

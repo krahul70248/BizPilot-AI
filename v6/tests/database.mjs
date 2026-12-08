@@ -67,6 +67,8 @@ await profile('Manufacturing');
 env.GEMINI_API_KEY='mock-only';
 globalThis.fetch=async(url,opt)=>{const payload=JSON.parse(opt.body),content=JSON.parse(payload.contents[0].parts[0].text);assert.equal(content.industry,'Manufacturing');assert.equal(content.metrics.find(m=>m.id==='defectRate').value,5);return Response.json({candidates:[{content:{parts:[{text:'Review the five defective units.'}]}}]})};
 assert.equal((await j('/api/adaptive/doctor','POST',{consent:true})).provider,'Gemini');
+const localDoctor=await j('/api/adaptive/doctor','POST',{local:true});assert.equal(localDoctor.provider,'Local insights');assert.match(localDoctor.answer,/Manufacturing/);assert.match(localDoctor.answer,/Defect rate: 5%/);
+const savedFetch=globalThis.fetch;globalThis.fetch=async()=>new Response('unavailable',{status:503});assert.equal((await j('/api/adaptive/doctor','POST',{consent:true})).provider,'Local insights');globalThis.fetch=savedFetch;
 // Action-to-impact: capture actual baseline/outcome, enforce scope and completion evidence.
 const plan=(await j('/api/impact')).quality;assert.equal(plan.recordedDays,1);
 const t=(await j('/api/impact/tasks','POST',{industry:'Manufacturing',title:'Reduce defects',owner:'QA team',due:today,metricId:'defectRate',target:3,direction:'decrease',detail:'Inspect process'})).task;

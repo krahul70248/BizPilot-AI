@@ -8,7 +8,7 @@ if(A.items.length!==8||A.hist.length!==56||A.future.length!==14||!Number.isFinit
 if(forecast([1,2,3,4],2).join(',')!=='5,6')throw Error('Forecast failed');
 let parsed=parseCSV('date,product,units,price,cost,stock,order_id\\n2026-12-01,"Rice, 5 kg",2,100,60,9,A');
 if(parsed[0].product!=='Rice, 5 kg')throw Error('CSV quoting failed');
-rows=parsed;A=analyze();if(A.rev!==200||A.profit!==80||A.items[0].stock!==9)throw Error('Analytics totals failed');
+rows=parsed;source="imported";A=analyze();if(A.rev!==200||A.profit!==80||A.items[0].stock!==9)throw Error('Analytics totals failed');
 for(let v of ['inventory','basket','assistant','data','overview','simulator','invoice','alerts','businesses','cash','payments','marketing','sales','customers','command','crm','billing','twin','team','about','integrations','operations','analytics','impact']){view=v;render();if(!document.querySelector('#page').innerHTML)throw Error('Render failed '+v)}
 if(!answer('profit').includes('₹80'))throw Error('Assistant failed');
 document.querySelector('#scenarioProduct').value='Rice, 5 kg';
@@ -28,3 +28,6 @@ console.log('Customer cohort and cash projection passed.');
 
 vm.runInContext(`const twin=twinProjection(100000,30000,40,20,100000,12);if(twin.profit!==18000||twin.net!==116000||twin.breakEven!==75000)throw Error('Digital twin calculation failed');`,c);
 console.log('5.0 enterprise views and digital twin passed.');
+
+vm.runInContext(`for(const industry of ['Restaurant','E-commerce','Manufacturing','Services','Wholesale','Freelance','Startup','Other']){const sample=demo(industry);if(sample.some(x=>/milk|rice|biscuits/i.test(x.product)))throw Error('Grocery leakage '+industry);if(!scenarioInputs62(industry))throw Error('Missing scenario '+industry)}if(!greetingQuestion('helloo')||greeting62(19,'en')!=='Good evening')throw Error('Greeting');if(scenario62(100,10,4,100,20,10).next!==740)throw Error('Scenario math');`,c);
+console.log('6.2 adaptive examples, local greeting and scenario math passed.');

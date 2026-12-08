@@ -1,8 +1,148 @@
-# BizPilot AI 6.1 — Adaptive Business Intelligence OS
+# BizPilot AI 6.2
 
-**Founder & Developer: Rahul Kumar**
+Retail decision intelligence designed for small business owners. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
 
-Run locally with Node.js 22.13+: `npm test` and `npm run dev`. Open http://localhost:8787. The loopback development adapter uses local SQLite and a fixed synthetic identity. Do not expose it publicly.
+## What's new in 3.0
+
+| Module | Capability |
+| --- | --- |
+| Scenario lab | Compare price, assumed demand changes and inventory against a baseline; estimate revenue, gross profit and cash needed |
+| Invoice scanner | Gemini multimodal extraction, editable review, explicit consent, and user-entered cost/current stock before importing |
+| Voice assistant | Hindi/English speech recognition and read-aloud via browser APIs, with text fallback |
+| Smart alerts | On-demand stock risk, unusual daily revenue, weekly revenue and gross-profit declines |
+| Business profiles | Up to 20 profiles per authenticated identity; storage paths isolated per owner and business |
+| Portfolio showcase | Source, architecture, tests, launch instructions and release notes |
+
+## Run locally (Node 22+; no packages)
+
+```bash
+npm test
+npm run dev
+```
+
+Open http://localhost:8787. Optional Gemini: set environment variable GEMINI_API_KEY before starting the process; default model GEMINI_MODEL=gemini-3.5-flash-lite. Do not commit credentials. The development adapter listens on loopback only and uses a fixed mock local identity; never expose it publicly.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  UI[Dashboard and voice UI] --> API[Worker API]
+  UI --> Calc[Forecasts and scenarios]
+  API --> Auth[Trusted platform identity]
+  Auth --> Store[Owner and business scoped R2]
+  API --> G[Gemini text and vision]
+```
+
+Hosted authentication and access are provided by the platform. The Worker rejects missing identity on business routes, validates profile ownership on every request, and uses hashed stable user IDs to partition object storage. Browser consent is required for Gemini input. Invoice images are not stored. Raw order IDs are excluded from the AI aggregate prompt. No automated purchases or payments are performed.
+
+## Data and limitations
+
+CSV: date,product,units,price,cost,stock,order_id. ISO dates; INR prices and costs per unit; latest stock value per product. Maximum 50,000 rows, 300 products, 730 calendar days. Forecasts and what-if results are estimates. Scenario demand changes are manually supplied assumptions. Smart alerts are calculated in the active dashboard, not scheduled notifications. Voice depends on browser support and permission. Gemini availability and image extraction accuracy depend on Google; review every extracted row. The deployment remains private; profiles are isolated, but additional users need access granted by the owner. The old shared demo dataset is not automatically migrated into personal profiles.
+
+## Testing
+
+`npm test` validates build, forecasting, scenario calculations, CSV handling, view rendering, alerts, authentication, tenant and business isolation, data persistence, budget and Gemini request/response contracts (mock provider). A separate live provider test used a synthetic two-item invoice and correctly extracted both line items. No real customer data used in tests.
+
+## Showcase (synthetic demo, local browser preview)
+
+![Dashboard](docs/dashboard.jpg)
+
+![Scenario lab](docs/scenario.jpg)
+
+[Smart alerts screenshot](docs/alerts.jpg) · [Invoice scanner screenshot](docs/invoice.jpg) · [16-second screenshot walkthrough](docs/walkthrough.mp4)
+
+# Version 4.0 — Business operating platform
+
+The 4.0 release adds a light/dark interface, a floating copilot on every page, personalized briefing for nine industries and three business sizes, a cash ledger and rolling cash-movement estimate, campaign draft generation, and a Razorpay **test-mode** payment-link integration.
+
+![Floating copilot in actual local preview](docs/v4-copilot.jpg)
+
+![Payment setup screen](docs/v4-payments.jpg)
+
+## Payment integration
+
+Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the server environment (test credentials only). Until configured the create-link control is disabled. The server creates the hosted payment link with an INR amount, stores its provider identity under the authorized business, and verifies payment status through a server-to-server lookup matching link ID, reference, currency, amount and amount paid. Test links do not collect real money. No payment card details are stored or processed by BizPilot. The test merchant is shared by this private installation, not a marketplace or multi-merchant routing system.
+
+## Security and readiness
+
+The hosted site remains owner-private; every data API requires the trusted signed-in identity and a valid business ID. Secrets are server-only, same-origin mutation requests enforced, inputs validated, invoice sharing consent explicit. Payment verification is tested with a mocked provider, not a live merchant account. A production launch requires merchant onboarding/KYC and live credentials, transactional storage with idempotency and audit trails, formal role-based organization access, rate limiting, backup policy, webhook reconciliation, load testing and independent security review. The current platform is a functional investor-demo MVP, not a certified enterprise payment system or guarantee that every industry workflow is covered.
+
+Marketing draft generation is template-based and review-only; the copilot and invoice scanner are Gemini-capable. Cash movement is recorded manually, not reconciled with a bank account. The old retail data model remains appropriate for sales/stock-oriented businesses, and workspace profiles customize advice priorities rather than provide full sector-specific ERPs.
+
+## 4.0.1 — Daily actual-business workflow
+
+Record sales or service revenue directly without a CSV. Sales append to the private saved dataset; saved records load on startup. Sample records cannot replace real records through the save control. Gemini and purchase-budget analysis use working data without changing saved records. Inventory predictions remain appropriate for stocked goods only. Concurrent multi-user editing is not supported.
+
+## 4.2 — Practical business operations
+
+- Guided first-run setup: business name, nine industry presets and three size options.
+- Morning briefing: opt-in Gemini summary of working sales metrics, with industry and size context.
+- Daily action center and dismissible in-app alert notifications; no background notifications.
+- Customer intelligence: anonymous customer codes, distinct orders, repeat rate and top item. Optional CSV columns customer_id and service; no personal contact data required.
+- Service transactions excluded from stock recommendations. Existing smart pricing scenario lab uses explicit demand assumptions.
+- Expense categories and 30-day cash projection using the user-entered current balance and recorded cash flow. Not bank reconciliation.
+- Gemini campaign drafting (English or Hindi), with explicit consent and clearly labeled offline template fallback.
+- Hindi navigation and selected key workflow labels; some detailed help and text remain English. Persistent light/dark mode and reduced-motion support.
+- Existing invoice scanner, voice assistant, payment sandbox and all previous analytics retained.
+
+Testing includes customer-cohort calculations, cash-shortage estimates, pseudonymous-code validation, category storage, and mocked Gemini marketing. Local browser QA verified onboarding, actual sale storage, customer reporting, cash projection and Hindi navigation. Real Razorpay credentials are still necessary for sandbox checkout; no production payments are enabled.
+
+## 5.0 — Enterprise intelligence workspace
+
+**Founder & Developer: Rahul Kumar.** BizPilot combines daily business operations with decision intelligence.
+
+| Workflow | Implementation |
+| --- | --- |
+| Autopilot | Consent-based Gemini recommendations from saved aggregate sales, cash and loss indicators; no automatic execution |
+| Loss detector | Rules flag below-cost sales, duplicate signatures, repeat expenses and declining gross margins; not confirmed fraud |
+| Digital twin | Transparent expansion scenarios, break-even revenue and investment payback |
+| CRM | Persistent lead pipeline, follow-up dates, status changes and AI aggregate pipeline recommendations |
+| WhatsApp | Editable manual follow-up drafts, downloadable; no official Business API, inbound sync or auto-send |
+| Enterprise command | Consolidated owner-controlled business/branch profiles; different latest transaction dates labeled |
+| Billing | Simple single-line commercial invoices, manual receipt status and matching verified test payment links; not GST tax invoices |
+| Teams | 24-hour one-time invitation, role-specific aggregate reporting, revocation; requires separate platform access for intended recipients |
+| Audit | Recent enterprise operation activity; not immutable or comprehensive |
+| UX | Founder page, premium command center, optional simplified menu, light/dark mode, responsive layout |
+
+### Security and realistic scope
+
+Server authorization requires trusted platform identity. Owner routes remain isolated. Team report API exposes only designated aggregate fields to a redeemed identity, with revocation checked each request. Invitations use random tokens, stored hashes and expiry. CSP restricts scripts to the same origin; secrets are not in the frontend. R2 read-modify-write storage is suitable for this single-owner MVP, not concurrent enterprise transactions: production needs transactional persistence, atomic invitation redemption, idempotency, append-only audit, rate controls, organization-wide RBAC and an independent security review. The deployment remains owner-private. Team invites do not change Site sharing permissions. No actual payment collection, customer messaging, certified tax compliance, external bank data, or enterprise-scale guarantees are provided. The WhatsApp Business API and Razorpay merchant accounts require separately configured credentials and permission.
+
+All 3.x and 4.x workflows remain in the app. Backend regression tests cover enterprise permissions, receipt matching, rejection of duplicate use of test payment links, CRM changes, loss signals, consent and simulated provider responses. Browser QA used synthetic CRM lead and invoice records, expansion simulation, consolidated branch dashboard and founder page.
+
+## 5.1 — Database and gated commercial integrations
+
+Founder & Developer: Rahul Kumar.
+
+### Database
+
+Cloudflare D1 is the authoritative write store. The versioned SQL migration in `drizzle/0000_business_records.sql` is deployed with the Worker. Legacy R2 records are read lazily and retained; the first write promotes a record to D1. Updates are staged and committed in one D1 batch with revision-guard triggers; conflicting writes fail 409 instead of silently overwriting. Multi-record team redemption and record changes are atomic. The local adapter uses real SQLite, Node 22.13+; it is a development-only loopback server. Production business APIs fail closed if D1 is unavailable. Do not roll back to the R2-only Worker after D1 writes; that would read stale data. Maintain backup and tested recovery procedures before customer onboarding.
+
+### Integration configuration (server environment only)
+
+Open **Integrations & database** in the signed-in workspace. Use the displayed owner hash and business ID for `INTEGRATION_OWNER_HASH` and `INTEGRATION_BUSINESS_ID`. Only that workspace is permitted to use the configured merchant or sender account.
+
+| Variable | Purpose |
+| --- | --- |
+| RAZORPAY_LIVE_KEY_ID | Live merchant key ID, distinct from sandbox |
+| RAZORPAY_LIVE_KEY_SECRET | Secret live merchant credential |
+| RAZORPAY_LIVE_ENABLED | Set true only after merchant verification and controlled acceptance testing |
+| WHATSAPP_PHONE_NUMBER_ID | Meta business sender ID |
+| WHATSAPP_API_VERSION | Supported Graph API version from Meta account |
+| WHATSAPP_ACCESS_TOKEN | Secret token with messaging permission |
+| WHATSAPP_TEMPLATE_NAME | Exact approved template without parameter placeholders |
+| WHATSAPP_TEMPLATE_LANGUAGE | Approved template locale, e.g. en_US |
+| WHATSAPP_ENABLED | Set true only after recipient opt-in and controlled testing |
+
+Use hosting secret settings, never GitHub, browser storage or public chat. Enabling the flags is not merchant onboarding or Meta approval. No default credentials are distributed. Existing sandbox Razorpay remains separate.
+
+The live payment route creates hosted links with explicit approval, scoped durable operation IDs, provider reference IDs and server-side lookup checking link ID, reference, amount and currency. It does not charge a customer itself. The WhatsApp route sends only a configured approved template after explicit recipient opt-in and approval; provider acceptance is not delivery. Duplicate request IDs never automatically repeat successful or uncertain provider requests; uncertain operations require human reconciliation. The recipient number is not stored in the operation history (only a keyed fingerprint and masked suffix). Provider operation quota is a best-effort per-hour bound, not a full abuse-control service.
+
+### Remaining launch gates
+
+Live merchant and Meta credentials are not available in this deployment. No live payment or message has been sent. Real provider verification, webhook delivery and reconciliation, refunds/disputes, inbound WhatsApp sync, GST/tax invoices, tenant-specific provider onboarding, broader roles and permissions, immutable audit retention, backup/restore drills, load testing and external penetration testing remain launch gates. D1 provides transactional record storage, not a claim of enterprise certification. Existing private owner-access policy remains unchanged.
+
+Tests: Node SQLite migration, concurrent revision conflicts, atomic single-use invite redemption, scoped credentials, mocked payment/WhatsApp requests, duplicate prevention, and all prior tests.
 
 ## 6.0 — Adaptive Business Intelligence OS
 
@@ -28,9 +168,6 @@ The system is a functional adaptive intelligence pilot, not a full manufacturing
 
 Tests: nine profile schemas, calculated utilization and defect rate, duplicate date validation, industry history retention, preference persistence, owner isolation, mocked Gemini Business Doctor, all existing regression tests. Local browser QA verified changing from manufacturing to services, saving daily metrics, 75% actual synthetic-test utilization, pinned shortcuts and founder branding.
 
-For provider setup and security limitations, see [5.1 documentation](../v5/README.md).
-
-
 ## 6.1 — Decision-to-impact loop
 
 **Founder & Developer: Rahul Kumar.** The platform now closes the gap between analysis and human action.
@@ -43,3 +180,6 @@ For provider setup and security limitations, see [5.1 documentation](../v5/READM
 - All previous adaptive dashboards and commercial integration safeguards retained.
 
 Tests cover task lifecycle, completion evidence, snapshot comparison, target direction, owner/industry isolation and mocked AI proposal generation. Live provider credentials, independent security review and real-customer pilot results remain launch gates.
+
+## 6.2 — Industry-aware experience
+Nine illustrative catalogs change with industry, actual records are preserved, pricing scenarios accept manual industry-specific assumptions and the briefing uses local time and saved operational metrics. Doctor and briefing use labeled local insights when Gemini fails; no sample transactions are sent by these flows. Hello/namaste receives a friendly reply. Currency accounting remains INR; manual scenarios accept any consistent currency without conversion.

@@ -58,3 +58,7 @@
 - Added decision-to-impact tasks, reviewable AI action drafts, KPI targets and evidence-based completion.
 - Added data coverage and freshness indicators, industry-scoped history, CSV export.
 - Preserved previous industry and enterprise modules, founder identity and database protections.
+
+# Release 6.2.0
+- Industry-specific samples and what-if lab, local-time greetings, restored daily briefing and Gemini fallback.
+- Existing records, industry histories and Action & Impact preserved.
