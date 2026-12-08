@@ -1,7 +1,9 @@
-# BizPilot AI 17.0 — Connected Operations
+# BizPilot AI 18.0 — Merchant & Accounting Connections
 
 Founder & Developer: Rahul Kumar
 
+
+[Provider integration guide](docs/connectors.md) · [Internal security review](docs/security-review-18.md)
 
 [Connected operations and security notes](docs/connectors.md)
 ## Actual operations

@@ -35,3 +35,5 @@ vm.runInContext(`for(const industry of ['Restaurant','E-commerce','Manufacturing
 console.log('6.2 adaptive examples, local greeting and scenario math passed.');
 vm.runInContext(`view='launch';launchFor=businessId;launchData={profile:{name:'<script>test</script>',industry:'Services',size:'Small'},metrics:{revenue30:120,grossProfit30:40,signals:{'Open actions':2}},rules:[{id:'example',signal:'Open actions',threshold:1,action:'Review',active:true,triggered:true}],preference:{plan:'Starter'}};render();const launchMarkup=document.querySelector('#page').innerHTML;if(!launchMarkup.includes('Action needed')||!launchMarkup.includes('Confirm append')||launchMarkup.includes('<script>test</script>'))throw Error('Growth workspace rendering failed');`,c);
 console.log('9.0 growth workspace render and escaping passed.');
+vm.runInContext(`const savedNow=Date.now;Date.now=()=>180000;const noteA=noteText18();Date.now=()=>360000;const noteB=noteText18();Date.now=savedNow;if(noteA===noteB||!dailyNote17().includes('3 minutes'))throw Error('Quote rotation failed');`,c);
+console.log('Founder note rotates by three-minute clock interval.');

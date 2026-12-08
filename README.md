@@ -1,4 +1,4 @@
-# BizPilot AI 17.0 — Adaptive Business Intelligence OS
+# BizPilot AI 18.0 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar.**
 
@@ -6,7 +6,12 @@
 
 BizPilot AI changes operational KPIs, data-entry workflows and business actions based on the selected industry. It combines real recorded metrics with Gemini-assisted decisions, sales analytics, CRM, cash and billing tools in a private workspace.
 
-[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [17.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [18.0 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+
+## What's new in 18.0
+- On-demand Zoho Books and QuickBooks invoice retrieval, Tally local voucher bridge, and per-merchant Razorpay checkout and reconciliation.
+- Three-minute founder note rotation with reduced motion and pause.
+- [Internal security review](v6/docs/security-review-18.md); external provider onboarding and independent assessment remain pending.
 
 ## What's new in 17.0
 - Managed sign-in page and daily original business reflections.

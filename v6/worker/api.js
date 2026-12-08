@@ -69,9 +69,10 @@ async function scanInvoice(env,b){
 async function handleRequest(request,env){
   const url=new URL(request.url),path=url.pathname,method=request.method;
   if(!path.startsWith('/api/')){if(method==='GET'&&(path==='/login'||(path==='/'&&!await ownerPrefix(request)))){return new Response(ASSETS['/welcome.html'][1],{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'self'; script-src 'none'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"}})}const asset=ASSETS[path==='/'?'/index.html':path];return asset&&method==='GET'?new Response(asset[1],{headers:{'Content-Type':asset[0],'X-Content-Type-Options':'nosniff','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), geolocation=(), payment=()'}}):new Response('Not found',{status:404})}
-  if(method!=='GET'&&!(path==='/api/pos/ingest'&&/^Bearer bp_pos_[a-f0-9]{64}$/.test(request.headers.get('Authorization')||''))&&request.headers.get('Origin')!==url.origin)return fail('Same-origin request required',403);
+  if(method!=='GET'&&!((path==='/api/pos/ingest'&&/^Bearer bp_pos_[a-f0-9]{64}$/.test(request.headers.get('Authorization')||''))||(path==='/api/tally/ingest'&&/^Bearer bp_tally_[a-f0-9]{64}$/.test(request.headers.get('Authorization')||'')))&&request.headers.get('Origin')!==url.origin)return fail('Same-origin request required',403);
   try{
     if(path==='/api/pos/ingest'&&method==='POST')return ingestPos(request,env);
+    if(path==='/api/tally/ingest'&&method==='POST')return tallyIngest18(request,env);
     const prefix=await ownerPrefix(request);
     if(path==='/api/health'&&method==='GET')return json(prefix?{status:'ok',gemini_configured:!!env.GEMINI_API_KEY,payment_test_configured:paymentReady(env),database_configured:!!env.DB}:{status:'ok'});
     if(!prefix)return fail('Sign in to access your business data',401);
@@ -87,6 +88,7 @@ async function handleRequest(request,env){
     const business=businessId(request.headers.get('x-business-id')||'default');
     const profile=(await businessList(env,prefix)).find(b=>b.id===business);if(!profile)return fail('Business not found',404);
     const scope=prefix+'businesses/'+business+'/',key=scope+'dataset.json';
+    if(path.startsWith('/api/providers/')){const response=await tallyControl18(path,method,request,env,scope)||await providerConnect18(path,method,request,env,scope,prefix,business);return response||fail('Not found',404)}
     if(path.startsWith('/api/connectors/')){const response=await posConnector(path,method,request,env,scope);return response||fail('Not found',404)}
     if(path.startsWith('/api/real/')){const response=await realApi(path,method,request,env,scope,key);return response||fail('Not found',404)}
     if(path.startsWith('/api/intelligence')){const response=await intelligenceApi(path,method,request,env,scope,key,profile);return response||fail('Not found',404)}

@@ -1,3 +1,11 @@
+## 18.0 — Merchant & Accounting Connections
+
+- On-demand Zoho Books and QuickBooks Online read-only invoice retrieval; bounded pages, sanitized separate snapshots.
+- TallyPrime local XML bridge with dedicated revocable token.
+- Per-merchant Razorpay hosted invoice checkout and provider verification; credentials ephemeral, sandbox segregated.
+- Three-minute original founder-note rotation, soft fade and pause.
+- Internal source review and synthetic tests; live vendor authorization and independent assessment remain open.
+
 ## 17.0 — Connected Operations
 
 - Original sign-in landing page using managed account authentication; private pilot remains unchanged.

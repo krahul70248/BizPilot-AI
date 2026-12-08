@@ -19,7 +19,7 @@ for(const [path,method] of routes.values()){
  const payload=method==='GET'?undefined:{};
  assert.equal((await invoke(path,method,payload,null)).status,401,'anonymous: '+method+' '+path);gates++;
  if(method==='GET'){const r=await invoke(path);assert.ok([200,400,403,404].includes(r.status),'GET smoke '+path+' '+r.status);assert.equal(r.headers.get('cache-control'),'no-store');const result=await r.json();assert.equal(typeof result,'object');gets++}
- else{assert.equal((await invoke(path,method,payload,'qa-owner',{Origin:'https://foreign.invalid'})).status,403,'CSRF: '+path);mutations++;const r=await invoke(path,method,null);assert.ok((path==='/api/pos/ingest'?[401]:[400,403,404,503]).includes(r.status),'null body '+path+' '+r.status)}
+ else{assert.equal((await invoke(path,method,payload,'qa-owner',{Origin:'https://foreign.invalid'})).status,403,'CSRF: '+path);mutations++;const r=await invoke(path,method,null);assert.ok((['/api/pos/ingest','/api/tally/ingest'].includes(path)?[401]:[400,403,404,503]).includes(r.status),'null body '+path+' '+r.status)}
 }
 assert.ok(gates>=65);
 for(const value of ['constructor','__proto__','toString','ABC'])assert.equal((await invoke('/api/global/ledger','POST',{date:now,kind:'in',currency:value,amount:10,description:'QA'})).status,400);
