@@ -3,7 +3,15 @@ function commerceTax(quantity,price,rate,mode){if(![quantity,price,rate].every(N
 async function commerceApi(path,method,request,env,prefix,business,scope,key,profile){
  const billsKey=scope+'billing.json',subKey=scope+'renewals.json',today=iso(new Date()),ready=integrationAllowed(env,prefix,business)&&liveReady(env);
  const getBills=()=>readJSON(env,billsKey,[]);
- const hostedKey=scope+'merchant_hosted_links.json';
+ const hostedKey=scope+'merchant_hosted_links.json', accountsKey=scope+'merchant_accounts.json';
+ const providers=['Razorpay','Cashfree','PhonePe','Stripe','PayPal'];
+ if(path==='/api/commerce/merchant-accounts'&&method==='GET')return json({accounts:await readJSON(env,accountsKey,[])});
+ if(path==='/api/commerce/merchant-accounts'&&method==='PUT'){
+  const b=await body(request);if(!providers.includes(b.provider)||b.confirm!==true||!['save','remove'].includes(b.action))return fail('Invalid provider or confirmation');
+  const accounts=(await readJSON(env,accountsKey,[])).filter(a=>a.provider!==b.provider);
+  if(b.action==='save'){const label=shortText(b.label,80);accounts.push({provider:b.provider,label,status:'Owner declared — not API connected',updatedAt:new Date().toISOString()})}
+  await env.BUCKET.put(accountsKey,JSON.stringify(accounts));return json({accounts});
+ }
  if(path==='/api/commerce'&&method==='GET'){
   const [invoices,renewals,cash,rows,leads]=await Promise.all([getBills(),readJSON(env,subKey,[]),readJSON(env,scope+'cash.json',[]),readRows(env,key),readJSON(env,scope+'leads.json',[])]);
   const unpaid=invoices.filter(i=>i.status==='Unpaid'),overdue=unpaid.filter(i=>i.due<today),due=renewals.filter(r=>r.status==='Active'&&r.next<=today),flags=[];
@@ -19,13 +27,15 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
   const b=await body(request);if(b.confirm!==true)return fail('Confirm merchant ownership and invoice amount');
   const bills=await getBills(),invoice=bills.find(i=>i.id===b.invoiceId);if(!invoice||invoice.status!=='Unpaid')return fail('Unpaid invoice required',404);
   if(typeof b.url!=='string'||b.url.length>2048)return fail('Invalid URL');let u;try{u=new URL(b.url)}catch{return fail('Invalid URL')}
-  const hosts={Razorpay:['rzp.io','razorpay.com','pages.razorpay.com'],Stripe:['buy.stripe.com','checkout.stripe.com'],PayPal:['paypal.me','www.paypal.com']};
+  const hosts={Razorpay:['rzp.io','razorpay.com','pages.razorpay.com'],Cashfree:['payments.cashfree.com'],PhonePe:['mercury.phonepe.com'],Stripe:['buy.stripe.com','checkout.stripe.com'],PayPal:['paypal.me','www.paypal.com']};
   if(u.protocol!=='https:'||u.username||u.password||u.port||!hosts[b.provider]?.includes(u.hostname)||u.pathname==='/'||u.hash)return fail('Use an official hosted checkout URL');
+  if(b.provider==='Cashfree'&&!/^\/links\/[A-Za-z0-9_-]+\/?$/.test(u.pathname))return fail('Use an invoice-specific Cashfree payment link');
+  if(b.provider==='PhonePe'&&!u.pathname.startsWith('/transact/'))return fail('Use a PhonePe hosted checkout URL');
   if(b.provider==='PayPal'&&u.hostname==='www.paypal.com'&&!u.pathname.startsWith('/paypalme/'))return fail('Use a PayPal.Me payment link');
   if(b.provider==='Razorpay'&&u.hostname==='razorpay.com')return fail('Use an actual hosted payment link, not the Razorpay website');
   const links=await readJSON(env,hostedKey,[]);if(links.some(l=>l.invoiceId===invoice.id))return fail('This invoice already has a merchant link',409);
   if(links.some(l=>l.url===u.href))return fail('Payment link already attached; use an invoice-specific link',409);
-  const link={invoiceId:invoice.id,provider:b.provider,url:u.href,createdAt:new Date().toISOString(),status:'Owner supplied — not verified',amount:invoice.amount};
+  const link={invoiceId:invoice.id,provider:b.provider,url:u.href,createdAt:new Date().toISOString(),status:'Owner supplied — not verified',amount:invoice.amount,currency:'INR'};
   links.push(link);await env.BUCKET.put(hostedKey,JSON.stringify(links));return json({link});
  }
  if(path==='/api/commerce/merchant-links'&&method==='PUT'){

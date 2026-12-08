@@ -1,6 +1,14 @@
-# BizPilot AI 9.2
+# BizPilot AI 9.3
 
 Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+
+## 9.3 — Multi-gateway merchant center
+
+- Five provider options: Razorpay, Cashfree, PhonePe, Stripe and PayPal.
+- Business-scoped merchant setup nicknames with explicit ownership declaration and removal. No API tokens collected; status is not an authenticated provider connection.
+- Existing invoice-specific hosted-link workflow now accepts Cashfree payment links and PhonePe hosted checkout URLs on restricted HTTPS hosts; other URL formats are rejected until verified.
+- Invoice amounts remain INR in this module. Owners must verify recipient, currency and amount at the provider, and manually reconcile; no automatic settlement or provider verification for these hosted links.
+- Actual provider OAuth/onboarding, merchant KYC, webhooks and live transaction testing require provider access/approval. No payment is collected by BizPilot.
 
 ## 9.2 — Commercial pilot and billing sandbox
 

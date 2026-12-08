@@ -1,4 +1,4 @@
-# BizPilot AI 9.2 — Adaptive Business Intelligence OS
+# BizPilot AI 9.3 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar.**
 
@@ -6,7 +6,11 @@
 
 BizPilot AI changes operational KPIs, data-entry workflows and business actions based on the selected industry. It combines real recorded metrics with Gemini-assisted decisions, sales analytics, CRM, cash and billing tools in a private workspace.
 
-[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [9.2 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+[Live private demo](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · [9.3 documentation](v6/README.md) · [Release notes](v6/RELEASE_NOTES.md)
+
+## What's new in 9.3
+- Merchant setup center for Razorpay, Cashfree, PhonePe, Stripe and PayPal; owner-declared, not API-connected.
+- Invoice-hosted link validation, scoped configuration and manual reconciliation. Synthetic tests pass; real merchant approvals and automatic verification are still required.
 
 ## What's new in 9.2
 - Private pilot feedback and test-mode recurring subscription checkout with server-side verification.

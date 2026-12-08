@@ -165,3 +165,18 @@ const sub92=(await j('/api/pilot/subscription','POST',{plan:'Professional',confi
 assert.equal(sub92.verified,false);assert.equal((await j('/api/pilot/subscription/verify','POST',{sessionId:sub92.sessionId})).subscription.verified,true);
 assert.equal((await j('/api/pilot','GET',undefined,'other')).subscription,null);
 console.log('9.2: pilot feedback scope and mocked sandbox recurring checkout/verification passed.');
+for(const [provider,url] of [['Razorpay','https://rzp.io/i/qa93'],['Cashfree','https://payments.cashfree.com/links/qa93'],['PhonePe','https://mercury.phonepe.com/transact/qa93'],['Stripe','https://buy.stripe.com/qa93'],['PayPal','https://paypal.me/qa93']]){
+ const body={provider,label:'QA account',action:'save',confirm:true};
+ assert.equal((await call('/api/commerce/merchant-accounts','PUT',{...body,confirm:false})).status,400);
+ assert.ok((await j('/api/commerce/merchant-accounts','PUT',body)).accounts.some(a=>a.provider===provider&&a.status.includes('not API connected')));
+ const inv=(await j('/api/enterprise/billing','POST',{customer:'QA '+provider,description:'Test only',quantity:1,unitPrice:50,due:today})).invoice;
+ const req={invoiceId:inv.id,provider,url,confirm:true};
+ assert.equal((await call('/api/commerce/merchant-links','POST',{...req,url:url.replace('https://','http://')})).status,400);
+ assert.equal((await call('/api/commerce/merchant-links','POST',{...req,url:'https://evil.example/qa93'})).status,400);
+ assert.equal((await j('/api/commerce/merchant-links','POST',req)).link.currency,'INR');
+ assert.equal((await call('/api/commerce/merchant-links','POST',req)).status,409);
+}
+assert.equal((await j('/api/commerce/merchant-accounts','GET',undefined,'other')).accounts.length,0);
+assert.equal((await j('/api/commerce/merchant-accounts','GET')).accounts.length,5);
+assert.equal((await j('/api/commerce/merchant-accounts','PUT',{provider:'PhonePe',action:'remove',confirm:true})).accounts.length,4);
+console.log('9.3: five merchant setup and hosted-link workflows, tenant isolation and rejected unsafe URLs passed (synthetic only).');

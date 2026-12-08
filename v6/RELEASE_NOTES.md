@@ -1,3 +1,7 @@
+## 9.3 — Multi-gateway merchant center
+
+Added Cashfree and PhonePe hosted link support and five business-scoped merchant setup choices. Authenticated provider connection and real charge tests remain pending merchant/partner approval.
+
 # Release 3.0.0
 
 - Added scenario planning, reviewed multimodal invoice import, browser voice tools, computed smart alerts, and private profile workspaces.
