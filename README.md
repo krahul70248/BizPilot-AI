@@ -1,3 +1,54 @@
+# BizPilot AI 3.0 — Retail Decision Intelligence
+
+A practical business analytics workspace for small retailers: turn sales CSVs into forecasts, inventory decisions, scenario estimates and grounded Gemini recommendations.
+
+**Live dashboard (private, owner access):** [BizPilot AI](https://bizpilot-ai-rahul.rahul-kumar-5568.chatgpt.site) · **[Version 3 documentation](v3/README.md)** · **[Release notes](v3/RELEASE_NOTES.md)** · **[Demo walkthrough video](v3/docs/walkthrough.mp4)**
+
+![Actual dashboard screenshot](v3/docs/dashboard.jpg)
+
+## Version 3.0 highlights
+
+- What-if scenario lab for price, demand and stock decisions.
+- Gemini invoice scanner with editable extraction review and explicit consent.
+- Hindi and English browser voice assistant, plus text fallback.
+- Smart inventory, sales and gross-profit alerts based on the active dataset.
+- Signed-in account identity and separate business workspaces; no shared business data.
+- Automated tests, architecture, documentation and real preview screenshots.
+
+![Scenario lab](v3/docs/scenario.jpg)
+
+### Run v3 locally
+
+Requires Node.js 22+ and Bash (Git Bash on Windows).
+
+```bash
+git clone https://github.com/krahul70248/BizPilot-AI.git
+cd BizPilot-AI/v3
+npm test
+npm run dev
+```
+
+Open http://localhost:8787. Set `GEMINI_API_KEY` in the process environment for real text/vision; keys are never committed. The local adapter uses a fixed development identity and loopback access only. The hosted version uses platform-authenticated identity with owner-scoped cloud storage.
+
+### Architecture
+
+```mermaid
+flowchart TD
+  UI[Business dashboard] --> Local[Forecasts, alerts and scenarios]
+  UI --> API[Worker API]
+  API --> Identity[Trusted platform identity]
+  Identity --> Storage[Owner and business scoped storage]
+  API --> Gemini[Gemini text and vision]
+```
+
+The default hosted deployment remains private. Voice depends on browser and microphone permission. Alerts are in-dashboard, not push notifications. Scenario demand changes are explicit assumptions; extracted invoices require review. Demo data is synthetic.
+
+---
+
+## Version 2 — Python / FastAPI edition
+
+The original implementation remains supported at the repository root. See the following documentation for its setup and architecture.
+
 # BizPilot AI
 
 Retail decision intelligence for small businesses.
