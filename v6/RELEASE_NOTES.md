@@ -89,3 +89,8 @@
 - Verified local desktop growth rule creation and pause; regression suite passed.
 - Documented provider onboarding, separate SaaS billing and pilot launch gates.
 - Actual provider test, independent security review and public pilot access remain pending.
+
+## 9.2 — Commercial pilot
+- Added private pilot feedback, sandbox-only recurring checkout and server-side subscription verification.
+- Added responsive form and touch-target adjustments.
+- Real provider credentials, production recurring billing and account onboarding remain gated.

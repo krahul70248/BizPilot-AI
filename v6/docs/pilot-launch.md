@@ -24,3 +24,6 @@ Separate from merchant proceeds. A BizPilot-owned legal merchant account, approv
 4. Run backup/restore and workload tests.
 5. Invite 5–10 consenting business owners, using synthetic or minimally necessary data initially. Collect usability and outcome feedback.
 6. Only after approval and completion of gates, enable public onboarding and approved payment methods. Do not publish real private records.
+
+## 9.2 test-mode setup
+The platform sandbox adapter uses BIZPILOT_STRIPE_TEST_SECRET (test key only) with INTEGRATION_OWNER_HASH and INTEGRATION_BUSINESS_ID. It creates a fixed monthly-price test checkout and independently verifies checkout and subscription status. It never activates plan entitlements or collects real fees. One checkout per sandbox owner is permitted; reconcile uncertain operations in the provider dashboard rather than retrying. Private feedback records are scoped to each workspace and are not sent to the founder automatically.

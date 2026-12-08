@@ -1,6 +1,13 @@
-# BizPilot AI 9.1
+# BizPilot AI 9.2
 
 Industry-adaptive decision intelligence for small, medium and enterprise businesses. Analyze transaction data, forecast demand, test decisions before spending, and ask a grounded Gemini assistant. The demo uses synthetic transactions; it does not require an external ERP.
+
+## 9.2 — Commercial pilot and billing sandbox
+
+- Private, business-scoped pilot feedback with ratings and comments; no automatic external sharing.
+- Stripe recurring checkout adapter, test-mode only, fixed proposed plan amounts and server-side verification of checkout and subscription status. Requires `BIZPILOT_STRIPE_TEST_SECRET` and explicitly authorized owner/business. No live billing or entitlement changes.
+- Improved small-screen form layout, touch targets and overflow handling.
+- Real Gemini synthetic connectivity was verified in the 9.1 deployed workspace. Independent security assessment, physical mobile-device testing, live payment provider approval and pilot recruitment remain open.
 
 ## 9.1 — Pilot safety and launch preparation
 
