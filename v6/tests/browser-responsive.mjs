@@ -22,6 +22,17 @@ try{
   const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await openWorkspace(page);
+  // Verify the actual vector logo is loaded, sized and unclipped at every supported viewport.
+  const logo=page.locator('img.logo');
+  await logo.waitFor({state:'visible'});
+  const checkLogo=async(dark)=>{
+    await logo.evaluate(e=>e.decode());
+    const a=await logo.evaluate(e=>{const r=e.getBoundingClientRect();return {loaded:e.complete&&e.naturalWidth>0,w:r.width,h:r.height,x:r.x,right:r.right,viewport:innerWidth,dark:document.documentElement.classList.contains('dark')}});
+    assert.equal(a.dark,dark);assert.ok(a.loaded&&a.w>=32&&a.h>=32&&a.x>=0&&a.right<=a.viewport+1,JSON.stringify(a));
+    assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'/icon.svg?v=2');
+  };
+  await checkLogo(false);await page.locator('#themeToggle').click();await checkLogo(true);await page.locator('#themeToggle').click();
+  console.log('Logo passed in light and dark mode:',width);
   const views=await page.locator('nav button[data-view],aside button[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));
   if(views.length!==27)failures.push({width,issue:'Expected 27 navigation destinations',actual:views.length});
   let count=0;
@@ -37,7 +48,7 @@ try{
   await page.getByRole('button',{name:'Run scenario'}).click();
   assert.match(await page.locator('#page').innerText(),/5,800/);
   await go(page,'overview');await page.locator('#copilotToggle').click();assert.equal(await page.locator('#copilotPanel').isVisible(),true);await page.locator('#copilotQuestion').fill('What should I do first?');await page.locator('#copilotPanel').getByRole('button',{name:'Ask',exact:true}).click();await page.locator('#copilotClose').click();
-  const guest=await page.goto(origin+'/welcome.html');if(guest?.ok()){const g=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(g.scroll>g.width+1)failures.push({width,view:'public welcome',...g});}else failures.push({width,view:'public welcome',status:guest?.status()});
+  const guest=await page.goto(origin+'/welcome.html');if(guest?.ok()){const mark=page.locator('img.welcome-mark');await mark.waitFor({state:'visible'});await mark.evaluate(e=>e.decode());assert.ok(await mark.evaluate(e=>e.naturalWidth>0&&e.getBoundingClientRect().width>=32));const g=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(g.scroll>g.width+1)failures.push({width,view:'public welcome',...g});}else failures.push({width,view:'public welcome',status:guest?.status()});
   if(errors.length)failures.push({width,pageErrors:errors.slice(0,10)});
   report.push({width,views:views.length,visibleButtons:count});console.log('Viewport result:',JSON.stringify(report.at(-1)), 'failures so far:',JSON.stringify(failures));await page.close();
  }
