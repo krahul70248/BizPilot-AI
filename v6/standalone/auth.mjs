@@ -23,7 +23,7 @@ class AuthFailure extends Error{constructor(stage,status=0){super('Authenticatio
 async function provider(c,path,options){
  const stage=path==='/oauth/token'?'token_exchange':path==='/userinfo'?'userinfo':'signing_keys';
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
- try{const r=await fetch(c.base+path,{...options,redirect:'error',signal:controller.signal});if(!r.ok)throw new AuthFailure(stage,r.status);return await r.json()}
+ try{const r=await fetch(c.base+path,{...options,redirect:'manual',signal:controller.signal});if(!r.ok)throw new AuthFailure(stage,r.status);return await r.json()}
  catch(error){if(error instanceof AuthFailure)throw error;throw new AuthFailure(stage)}
  finally{clearTimeout(timer)}
 }

@@ -23,7 +23,8 @@ async function signedToken(){
  return data+'.'+(tokenFault==='signature'? 'AAAA':sig);
 }
 globalThis.fetch=async(url,opt)=>{
- if(url.endsWith('/oauth/token')){verifier=JSON.parse(opt.body).code_verifier;assert.equal(JSON.parse(opt.body).client_secret,'test-secret');return Response.json({access_token:'mock',id_token:await signedToken()});}
+ assert.equal(opt.redirect,"manual");
+ if(url.endsWith('/oauth/token')){if(tokenFault==='redirect')return new Response(null,{status:302,headers:{Location:'https://attacker.example/'}});verifier=JSON.parse(opt.body).code_verifier;assert.equal(JSON.parse(opt.body).client_secret,'test-secret');return Response.json({access_token:'mock',id_token:await signedToken()});}
  if(url.endsWith('/.well-known/jwks.json'))return Response.json({keys:[jwk]});
  assert.ok(url.endsWith('/userinfo'));return Response.json({sub:subject,email_verified:verified});
 };
@@ -54,5 +55,6 @@ console.log('Standalone auth: mocked provider exchange, PKCE, CSRF, replay, emai
 const huge=new ReadableStream({start(c){c.enqueue(new TextEncoder().encode('mode=google&padding='+'a'.repeat(3000)));c.close()}});
 assert.equal((await call('/auth/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/x-www-form-urlencoded'},body:huge,duplex:'half'})).status,400);
 for(let i=0;i<12;i++)assert.equal((await call('/auth/start',{method:'POST',headers:{Origin:origin,'cf-connecting-ip':'192.0.2.42'},body:new URLSearchParams({mode:'google'})})).status,303);
+tokenFault='redirect';const rejectedRedirect=await finish(await start());assert.equal(rejectedRedirect.status,503);assert.match(await rejectedRedirect.text(),/token_exchange-302/);tokenFault='';
 const limited=await call('/auth/start',{method:'POST',headers:{Origin:origin,'cf-connecting-ip':'192.0.2.42'},body:new URLSearchParams({mode:'google'})});assert.equal(limited.status,429);assert.equal(limited.headers.get('retry-after'),'60');
 console.log('Standalone auth: streaming request body limits and persistent sign-in throttling passed.');
