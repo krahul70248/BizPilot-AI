@@ -33,3 +33,16 @@ assert.equal((await ingest(connector.token)).status,200);assert.equal((await ing
 const exports=await j('connectors/accounting');assert.equal(exports.sales.length,4);assert.equal(exports.sales.reduce((n,r)=>n+r.units*r.price,0),1100);assert.equal((await j('connectors/accounting','GET',undefined,'other')).sales.length,0);
 await j('connectors/pos','POST',{action:'revoke',confirm:true});assert.equal((await ingest(connector.token,{...externalOrder,requestId:randomUUID()})).status,401);assert.equal((await j('connectors/pos')).connected,false);
 console.log('17.0: external POS bearer order, replay prevention, stock update, accounting export, token isolation and revocation passed.');
+
+// DevShoes walkthrough: isolated synthetic records, never production data.
+const shoeOwner='qa-devshoes-v25',shoe='Running shoe - UK 8',shoe2='Running shoe - UK 9';
+assert.equal((await j('real/snapshot','GET',undefined,shoeOwner)).revenue,null);
+await j('real/stock','POST',movement(shoe,20,5),'qa-devshoes-v25');
+await j('real/stock','POST',movement(shoe2,10,3),'qa-devshoes-v25');
+await j('real/order','POST',{date,requestId:randomUUID(),confirm:true,lines:[{product:shoe,units:15,price:1500,cost:900},{product:shoe2,units:2,price:1500,cost:900}]},shoeOwner);
+const shoes=await j('real/snapshot','GET',undefined,shoeOwner);
+assert.equal(shoes.revenue,25500);assert.equal(shoes.grossProfit,10200);
+assert.equal(shoes.inventory.find(x=>x.product===shoe).quantity,5);
+assert.equal(shoes.inventory.find(x=>x.product===shoe2).quantity,8);
+assert.ok(shoes.alerts.length);assert.equal((await j('real/snapshot','GET',undefined,'qa-devshoes-other')).revenue,null);
+console.log('DevShoes synthetic retail workflow: size-specific stock, sales, gross profit, reorder alert and account isolation passed.');
