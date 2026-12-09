@@ -34,6 +34,27 @@ try{
   if(errors.length)failures.push({width,pageErrors:errors.slice(0,10)});
   report.push({width,views:views.length,visibleButtons:count});await page.close();
  }
+ // Exercise the actual sales-to-stock workflow on a disposable local database.
+ const p=await browser.newPage({viewport:{width:390,height:850}});
+ await p.goto(origin+'/');await go(p,'inventory');
+ await p.locator('#stockProduct15').fill('Browser audit product');
+ await p.locator('#stockQty15').fill('5');await p.locator('#stockThreshold15').fill('1');
+ await p.locator('#stockNote15').fill('Isolated CI opening count');
+ const stockResponse=p.waitForResponse(r=>r.url().includes('/api/real/stock')&&r.request().method()==='POST');
+ await p.getByRole('button',{name:'Save movement',exact:true}).click();
+ assert.ok((await stockResponse).ok(),'Save physical stock');
+ await p.getByRole('row').filter({hasText:'Browser audit product'}).first().waitFor();
+ await go(p,'sales');await p.locator('#actualOrder15 [name=product]').fill('Browser audit product');
+ await p.locator('#actualOrder15 [name=units]').fill('2');await p.locator('#actualOrder15 [name=price]').fill('100');
+ await p.locator('#actualOrder15 [name=cost]').fill('60');
+ const saleResponse=p.waitForResponse(r=>r.url().includes('/api/real/order')&&r.request().method()==='POST');
+ await p.getByRole('button',{name:'Save actual order',exact:true}).click();
+ assert.ok((await saleResponse).ok(),'Save actual order');
+ await p.getByText('Saved. Actual records updated.',{exact:true}).waitFor();
+ await go(p,'inventory');const stockRow=p.getByRole('row').filter({hasText:'Browser audit product'}).first();
+ await stockRow.waitFor();assert.equal(await stockRow.locator('td').nth(1).innerText(),'3');
+ console.log('Isolated business workflow passed: stock 5, sale 2, remaining 3.');
+ await p.close();
  console.log('Responsive browser audit:',JSON.stringify({report,failures},null,2));
  assert.equal(failures.length,0,'Responsive/browser failures must be corrected');
 }finally{if(browser)await browser.close();child.kill()}
