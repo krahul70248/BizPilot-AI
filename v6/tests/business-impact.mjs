@@ -41,5 +41,13 @@ try{
   const r=await call('impact','GET',undefined,'impact-audit',id);assert.equal(r.industry,industry);assert.equal(r.metrics.find(m=>m.id===metric).value,expected);assert.equal(r.tasks.length,0);
   const p=await call('impact/plan','POST',{local:true},'impact-audit',id);assert.ok(p.actions.length);
  }
+ const payment=await call('payments');assert.equal(payment.configured,false);assert.equal(payment.links.length,0);
+ await call('payments','POST',{amount:100,description:'Synthetic payment'},'impact-audit','default',503);
+ for(const provider of ['zoho','quickbooks']){
+  const oauth=await call('oauth/status');assert.equal(oauth.providers[provider].configured,false);assert.equal(oauth.providers[provider].connected,false);
+  await call('oauth/start','POST',{provider,confirm:true},'impact-audit','default',503);
+ }
+ for(const provider of ['Stripe','Cashfree','PhonePe','PayPal'])await call('gateways/verify','POST',{provider,mode:'live',invoiceId:'nonexistent',confirm:true},'impact-audit','default',404);
+ console.log('PASS: unconfigured payment/OAuth gates, nonexistent invoice verification rejected');
  console.log('PASS: 9 industries; evidence completion; 25% to 37.5% recorded conversion; 12.5 percentage points; 50% relative change; tenant isolation, auth and terminal state');
 }finally{DB.sqlite.close()}
