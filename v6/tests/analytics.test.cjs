@@ -70,3 +70,11 @@ if(!digitalRoadmapCard29({industry:'<script>x</script>'}).includes('&lt;script&g
 if(!digitalRoadmapCard29({industry:'Retail'}).includes('does not publish a store'))throw Error('Roadmap disclosure');
 `,c);
 console.log('PASS: industry-specific offline-to-online roadmap');
+vm.runInContext(`
+const catalogExample={inventory:[{product:'=Formula',quantity:4,cost:9},{product:'Unknown',quantity:0}],transactions:[{product:'=Formula',price:15,date:'2026-12-01',cost:9,customer_id:'private'},{product:'=Formula',price:20,date:'2026-12-02'}]};
+const catalogRows=digitalCatalog30(catalogExample),catalogCsv=digitalCatalogCSV30(catalogExample);
+if(catalogRows[0].lastObservedPrice!==20||catalogRows[1].lastObservedPrice!==''||catalogRows[1].stock!==0)throw Error('Catalog evidence');
+if(catalogCsv.includes('private')||catalogCsv.includes('customer_id')||!catalogCsv.includes("'=Formula"))throw Error('Catalog privacy or formula injection');
+if(digitalCatalog30(null).length)throw Error('Catalog empty');
+`,c);
+console.log('PASS: privacy-minimal digital catalog export');
