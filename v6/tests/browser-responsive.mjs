@@ -10,11 +10,18 @@ try{
  for(let attempt=0;attempt<50;attempt++){try{if((await fetch(origin)).ok)break}catch{}if(attempt===49)throw Error('Local server unavailable');await pause(200)}
  browser=await chromium.launch({headless:true});
  const widths=[320,360,390,768,1024,1366], failures=[], report=[];
+ const openWorkspace=async(page)=>{
+   await page.goto(origin+'/');
+   await page.locator('#heading').waitFor();
+   await page.locator('#skipSetup').waitFor({state:'visible',timeout:10000});
+   await page.locator('#skipSetup').click();
+   await page.locator('#onboarding').waitFor({state:'hidden'});
+ };
  const go=async(page,view)=>{const b=page.locator('nav button[data-view="'+view+'"],aside button[data-view="'+view+'"]').first();if(!await b.isVisible()){const toggle=page.locator('#navMode');if(await toggle.isVisible())await toggle.click()}await b.click({timeout:4000});await page.locator('#page').waitFor({state:'visible'});};
  for(const width of widths){
   const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(origin+'/');await page.locator('#heading').waitFor();
+  await openWorkspace(page);
   const views=await page.locator('nav button[data-view],aside button[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));
   if(views.length!==27)failures.push({width,issue:'Expected 27 navigation destinations',actual:views.length});
   let count=0;
@@ -32,11 +39,11 @@ try{
   await go(page,'overview');await page.locator('#copilotToggle').click();assert.equal(await page.locator('#copilotPanel').isVisible(),true);await page.locator('#copilotQuestion').fill('What should I do first?');await page.locator('#copilotPanel').getByRole('button',{name:'Ask',exact:true}).click();await page.locator('#copilotClose').click();
   const guest=await page.goto(origin+'/welcome.html');if(guest?.ok()){const g=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(g.scroll>g.width+1)failures.push({width,view:'public welcome',...g});}else failures.push({width,view:'public welcome',status:guest?.status()});
   if(errors.length)failures.push({width,pageErrors:errors.slice(0,10)});
-  report.push({width,views:views.length,visibleButtons:count});await page.close();
+  report.push({width,views:views.length,visibleButtons:count});console.log('Viewport result:',JSON.stringify(report.at(-1)), 'failures so far:',JSON.stringify(failures));await page.close();
  }
  // Exercise the actual sales-to-stock workflow on a disposable local database.
  const p=await browser.newPage({viewport:{width:390,height:850}});
- await p.goto(origin+'/');await go(p,'inventory');
+ await openWorkspace(p);await go(p,'inventory');
  await p.locator('#stockProduct15').fill('Browser audit product');
  await p.locator('#stockQty15').fill('5');await p.locator('#stockThreshold15').fill('1');
  await p.locator('#stockNote15').fill('Isolated CI opening count');
