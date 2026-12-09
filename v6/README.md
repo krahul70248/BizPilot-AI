@@ -286,3 +286,11 @@ Each business can attach its own invoice-specific official Razorpay, Stripe or P
 ## 20.0 — Independent authentication deployment
 
 A separate Auth0 Universal Login Worker supports Google and email/password signup with verified identity, PKCE, one-time state and revocable sessions. See [standalone hosting](standalone/README.md). The private live pilot retains its managed sign-in. Real provider configuration, public hosting, MFA validation and enterprise RBAC remain launch gates.
+
+
+### Version 25.0
+
+- Personalized greeting first, founder note with Rahul Kumar attribution and minute rotation.
+- Responsive landing and illustrative DevShoes footwear walkthrough.
+- Isolated synthetic size-specific stock, revenue, margin and reorder alert tests.
+- Independent Google and email sign-in require external identity provider setup.
