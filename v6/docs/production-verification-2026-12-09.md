@@ -3,7 +3,7 @@
 ## Release evidence
 - Cloudflare release `48acf8e7`: empty-sales assistant guard and non-floating sign-out position.
 - Live regression: with no recorded sales, checking Gemini and asking a business question previously returned "Use 1–50,000 rows"; after release `8c95328a`, the assistant returned relevant local guidance without the error. No private business records were modified.
-- A live click on the floating assistant had overlapped fixed sign-out and ended the session. The latest release moves sign-out into the footer. The signed-dashboard HTML regression passes in CI; authenticated visual retest of the latest deployment still requires a new login.
+- A live click on the floating assistant had overlapped fixed sign-out and ended the session. The latest release moves sign-out into the footer. The signed-dashboard HTML regression passes in CI. After a new successful Google login, live DOM verification confirmed the sign-out button is inside the footer, position static, and its bounding rectangle does not intersect the floating assistant. The assistant opened, answered an empty-stock question using local guidance, and retained the signed-in session.
 - The public Help & Contact page remained available after deployment.
 
 ## Automated verification
@@ -26,7 +26,7 @@ Re-ran `tests/scale-recovery.mjs` against archived v28.3 packaged worker with a 
 
 ## External release gates (not verified)
 - Live merchant settlement: requires a verified business-owned merchant account, approved real payment, provider confirmation, reconciliation and payout evidence. No charge or payout was initiated.
-- Stripe Connect, Zoho Books and QuickBooks require registered provider application credentials. Tally needs a real local installation and authorized bridge. The production integrations screen showed registration/setup required, and no successful sync.
+- Stripe Connect, Zoho Books and QuickBooks require registered provider application credentials. Tally needs a real local installation and authorized bridge. The live Stripe availability check explicitly returned “Platform credentials not configured. Use your merchant dashboard instead.” The production accounting integrations screen showed app registration/setup required, and no successful sync.
 - Gemini: empty workspace deliberately uses local guidance; the real provider response with non-empty consented data was not established in this run.
 - Independent security audit: internal automated checks are not a third-party audit or certification. Production backup restoration, monitored production load, and complete source-to-deployment parity remain unverified.
 - No guarantee of zero glitches or one-second performance across devices.
