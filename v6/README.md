@@ -332,3 +332,7 @@ Database readiness probe, repeatable local million-record synthetic recovery tes
 
 ### 28.2 — Public business analysis
 No sign-in needed for guest analysis of user-entered amounts; in-memory only. Download reports locally. Private cloud workspace remains authenticated. Independent identity-provider setup is not yet live.
+
+
+### 28.3 — Personalized guest onboarding
+Visitors enter their own business name, industry, size, revenue model, currency and optional description before seeing an industry-aware guest analysis. Records are temporary; cloud workspace remains authenticated.

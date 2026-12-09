@@ -13,3 +13,5 @@ const {default:w}=await import('data:text/javascript;base64,'+Buffer.from(readFi
 const r=await w.fetch(new Request('https://test.invalid/guest.js'),{});assert.equal(r.status,200);assert.match(await r.text(),/guestCalculation/);
 const DB=localDatabase();try{const api=await w.fetch(new Request('https://test.invalid/api/dataset'),{DB});assert.equal(api.status,401);}finally{DB.sqlite.close()}
 console.log('Guest analysis: actual input math, empty revenue, negative result, invalid input, public asset and protected records passed.');
+
+const personalize=context.module.exports.guestPersonalize;assert.equal(personalize({industry:'Manufacturing',model:'Product sales',size:'Enterprise'}).cost,'Cost of goods sold');assert.match(personalize({industry:'Services',model:'Services / projects',size:'Small'}).focus,/project margins/);assert.match(personalize({industry:'Startup',model:'Subscription',size:'Medium'}).next,/teams or locations/);

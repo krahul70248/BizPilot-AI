@@ -142,7 +142,7 @@ assert.equal((await j('/api/launch','GET',undefined,'other')).preference.plan,'S
 assert.equal((await call('/api/launch/advice','POST',{consent:false})).status,400);
 assert.equal((await call('/api/launch','GET',undefined,null)).status,401);
 console.log('9.0: scoped automation rules, preview/append deduplication, plan preference and consent checks passed.');
-const public91=await call('/','GET',undefined,null);assert.equal(public91.status,200);assert.match(await public91.text(),/No account needed/);
+const public91=await call('/','GET',undefined,null);assert.equal(public91.status,200);assert.match(await public91.text(),/No sample data or account required/);
 assert.deepEqual(await j('/api/health','GET',undefined,null),{status:'ok'});
 assert.equal((await call('/api/launch','GET',undefined,null)).status,401);
 env.GEMINI_API_KEY='mock-only';let calls91=0;
