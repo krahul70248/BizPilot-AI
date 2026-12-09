@@ -15,3 +15,13 @@
 - The authenticated Global Business Hub synthetic HELLO diagnostic returned **Real Gemini response received.** No business records were transmitted during that diagnostic.
 - The empty-workspace briefing correctly refused to invent operational data and displayed local guidance instead.
 - Merchant test credentials remain unconfigured; real payment settlement is unverified. Production Google OAuth, separate database signup and independent security audit remain outstanding.
+
+## Latest production recheck — 9 December 2026
+
+- Cloudflare release `a881ce7f278d61977899b71693a28ee88d88fc41` was Ready and serving 100% of traffic; the live dashboard displayed the visitor-local clock and revised founder perspective.
+- Regression checks now cover 107 authentication gates, 32 authenticated GET routes, 75 cross-origin/malformed mutations, concurrent analytics refresh, locale/timezone greetings, and founder-note rotation. These are internal automated tests, not an independent audit.
+- Auth0's user registry still contained only a Google social identity; the database signup form was open but no email/password user record or verified inbox event was observed. A separate real signup and verification remains required.
+- Auth0 explicitly reported shared Google development keys, not production OAuth credentials. Google Cloud access had returned HTTP 403; no client secret was invented or stored.
+- Stripe merchant connection remains gated by approved platform credentials; no live settlement receipt has been observed.
+- Search Console URL Inspection reported “URL is not on Google”; indexing request quota had been exceeded for the day. Sitemap acceptance and verified ownership do not establish indexing.
+- Independent assessment and real production payment acceptance require external participation; no certification or settlement is claimed.
