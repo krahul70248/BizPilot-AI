@@ -104,3 +104,15 @@ console.log('PASS: asynchronous refresh preserves unsaved form drafts');
  assert.match(app,/copilotConsent.*rows\.length.*greetingQuestion/);
  console.log('PASS: empty workspace uses local assistant without Gemini error');
 })().catch(error=>{console.error(error);process.exitCode=1});
+
+// Planning and checkout inputs must not assume financial amounts; drafts need actual line breaks.
+{
+ const app=fs.readFileSync('frontend/app.js','utf8');
+ for(const id of ['twinRevenue','twinCost','twinMargin','twinGrowth','twinInvestment','twinMonths','paymentAmount']){
+  const input=app.match(new RegExp('<input[^>]*id="'+id+'"[^>]*>'))?.[0];
+  assert.ok(input,'Missing input: '+id);assert.match(input,/placeholder=/);assert.match(input,/required/);assert.doesNotMatch(input,/\\bvalue=/);
+ }
+ const marketingLine=app.split('\\n').find(line=>line.includes('Review offer terms before publishing.'));
+ assert.ok(marketingLine);assert.ok(!marketingLine.includes("\\\\n\\\\n"),'Draft must not contain escaped literal newlines');
+ console.log('PASS: explicit planning/payment inputs and marketing draft newline formatting');
+}
