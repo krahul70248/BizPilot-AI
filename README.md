@@ -1,3 +1,27 @@
+# BizPilot AI — Adaptive Business Operating Platform
+
+**Founder & Developer: Rahul Kumar**
+
+[Live independent workspace](https://bizpilot-ai.krahul70248.workers.dev/) · [Repository implementation guide](v6/README.md)
+
+## Production verification — 9 December 2026
+
+The hosted workspace displays BizPilot AI 28.0. The repository retains versioned implementation history below; the version number alone is not evidence of source-to-deployment parity.
+
+| Gate | Evidence / status |
+| --- | --- |
+| Google authentication | New project-specific Google OAuth client confirmed in Auth0; Google account selection reached and signed-in dashboard persisted after reload. |
+| Email authentication | Previously verified email/password sign-in. |
+| Automated repository checks | Five GitHub Actions workflows passed on [6942f25](https://github.com/krahul70248/BizPilot-AI/commit/6942f25e49bce150eba9ce85097fe2815a5ad244). These are not independent security certification. |
+| Search visibility | Search Console currently reports the homepage is not indexed. Sitemap submission and live crawl eligibility were previously checked; final indexing is determined by Google. |
+| Merchant payment settlement | Pending verified merchant onboarding, authorized live payment, provider reconciliation and payout evidence. Sandbox success is not live settlement. |
+| Independent security assessment | Pending external assessment, remediation and retest. Internal reviews and CI are not a substitute. |
+| Disaster recovery and legal review | Pending full restore exercise and finalized review. |
+
+Each business owns its own merchant relationship; the platform does not claim to hold or settle customer funds. No test payment was initiated during this status check. Do not commit credentials or customer records. 
+
+## Previous implementation documentation
+
 # BizPilot AI 19.0 — Adaptive Business Intelligence OS
 
 **Founder & Developer: Rahul Kumar.**
