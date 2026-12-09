@@ -6,6 +6,7 @@ on:
       - 'v6/worker/**'
       - 'v6/standalone/**'
       - 'v6/tests/browser-responsive.mjs'
+      - 'v6/tests/business-impact.mjs'
       - '.github/workflows/browser-responsive.yml'
   pull_request:
     paths:
@@ -29,4 +30,5 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - run: npm run build
+      - run: node tests/business-impact.mjs
       - run: node tests/browser-responsive.mjs
