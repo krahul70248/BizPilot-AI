@@ -268,9 +268,9 @@ function twinProjection(revenue,fixed,margin,growth,investment,months){
  const income=revenue*(1+growth/100),contribution=income*margin/100,profit=contribution-fixed;
  return {income,profit,net:profit*months-investment,breakEven:margin>0?fixed/(margin/100):null,payback:profit>0?investment/profit:null};
 }
-async function loadEnterprise(){
- if(!serverReady||enterprisePending)return;const id=businessId;enterprisePending=true;
- try{const [data,branch]=await Promise.all([api('enterprise/summary'),api('enterprise/branches')]);if(id!==businessId)return;enterpriseData=data;enterpriseBranches=branch.branches;enterpriseFor=id;enterpriseError=''}catch(e){enterpriseError=e.message}finally{enterprisePending=false;if(enterpriseViews[view])render()}
+async function loadEnterprise(afterSave=false){
+ if(!serverReady||enterprisePending)return;const id=businessId,startingView=view;enterprisePending=true;
+ try{const [data,branch]=await Promise.all([api('enterprise/summary'),api('enterprise/branches')]);if(id!==businessId)return;enterpriseData=data;enterpriseBranches=branch.branches;enterpriseFor=id;enterpriseError=''}catch(e){enterpriseError=e.message}finally{enterprisePending=false;if(enterpriseViews[view]&&id===businessId){if(afterSave&&view===startingView)render();else renderRead31(view,id)}}
 }
 let compactNav=true;try{compactNav=localStorage.getItem('bizpilot-compact')!=='no'}catch{}
 const advancedViews=new Set(['inventory','basket','simulator','alerts','businesses','customers','marketing','twin','team','about','data']);
@@ -312,19 +312,19 @@ document.addEventListener('click',async e=>{
    if(b.dataset.invoiceManual){if(!confirm('Record a payment you received outside BizPilot? This is not bank verified.'))return;await enterpriseMutation('billing','PUT',{id:b.dataset.invoiceManual,action:'record-manual'})}
    if(b.dataset.invoiceVerify){const inv=enterpriseData?.invoices.find(x=>x.id===b.dataset.invoiceVerify);const pay=await api('payments');const links=pay.links.filter(x=>x.status==='paid'&&x.mode==='test'&&x.amount===inv?.amount);if(!links.length)throw Error('No matching verified test payment. Verify a payment link first.');const linkId=prompt('Choose a matching paid test link ID:\n'+links.map(x=>x.id+' · '+x.description).join('\n'),links[0].id);if(!linkId)return;await enterpriseMutation('billing','PUT',{id:b.dataset.invoiceVerify,action:'verify-test',linkId})}
    if(b.dataset.grant){if(!confirm('Revoke this reporting member’s access?'))return;await enterpriseMutation('team','PUT',{id:b.dataset.grant})}
-   await loadEnterprise();enterpriseStatus('Updated.')
+   await loadEnterprise(true);enterpriseStatus('Updated.')
   }catch(err){enterpriseStatus(err.message)}finally{b.disabled=false}
  }
  if(b.id==='memberReport'){try{const r=await api('team/report');memberReport=r.report;$('#memberOutput').textContent=Object.entries(memberReport).map(([k,v])=>k+': '+(v??'—')).join('\n')}catch(err){$('#memberOutput').textContent=err.message}}
 });
-document.addEventListener('change',async e=>{if(!e.target.dataset.lead)return;const n=e.target;n.disabled=true;try{await enterpriseMutation('leads','PUT',{id:n.dataset.lead,stage:n.value});await loadEnterprise();enterpriseStatus('Lead updated.')}catch(err){enterpriseStatus(err.message)}finally{n.disabled=false}});
+document.addEventListener('change',async e=>{if(!e.target.dataset.lead)return;const n=e.target;n.disabled=true;try{await enterpriseMutation('leads','PUT',{id:n.dataset.lead,stage:n.value});await loadEnterprise(true);enterpriseStatus('Lead updated.')}catch(err){enterpriseStatus(err.message)}finally{n.disabled=false}});
 document.addEventListener('submit',async e=>{
  const id=e.target.id;if(!['leadForm','billingForm','teamForm','redeemForm','twinForm','whatsappDraft'].includes(id))return;e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;
  const val=s=>$('#'+s).value,number=s=>Number(val(s));
  try{
-  if(id==='leadForm'){await enterpriseMutation('leads','POST',{name:val('leadName'),value:number('leadValue'),followUp:val('leadDate'),notes:val('leadNotes')});await loadEnterprise();enterpriseStatus('Lead saved.')}
-  if(id==='billingForm'){await enterpriseMutation('billing','POST',{customer:val('billCustomer'),description:val('billDescription'),quantity:number('billQuantity'),unitPrice:number('billPrice'),due:val('billDue')});await loadEnterprise();enterpriseStatus('Invoice created.')}
-  if(id==='teamForm'){const r=await enterpriseMutation('team','POST',{name:val('teamName'),role:val('teamRole')});await loadEnterprise();$('#inviteOutput').value=r.token;enterpriseStatus('Invitation created. Share securely.')}
+  if(id==='leadForm'){await enterpriseMutation('leads','POST',{name:val('leadName'),value:number('leadValue'),followUp:val('leadDate'),notes:val('leadNotes')});await loadEnterprise(true);enterpriseStatus('Lead saved.')}
+  if(id==='billingForm'){await enterpriseMutation('billing','POST',{customer:val('billCustomer'),description:val('billDescription'),quantity:number('billQuantity'),unitPrice:number('billPrice'),due:val('billDue')});await loadEnterprise(true);enterpriseStatus('Invoice created.')}
+  if(id==='teamForm'){const r=await enterpriseMutation('team','POST',{name:val('teamName'),role:val('teamRole')});await loadEnterprise(true);$('#inviteOutput').value=r.token;enterpriseStatus('Invitation created. Share securely.')}
   if(id==='redeemForm'){const r=await api('team/redeem',{method:'POST',body:JSON.stringify({token:val('redeemToken').trim()})});$('#redeemToken').value='';$('#memberOutput').textContent='Invitation accepted. Role: '+r.role+'. Load report.'}
   if(id==='whatsappDraft')$('#waOutput').value='Hello '+val('waName')+', I’m following up about '+val('waReason')+'. Please let us know if you have any questions. Thank you, '+businessName+'.';
   if(id==='twinForm'){const r=twinProjection(number('twinRevenue'),number('twinCost'),number('twinMargin'),number('twinGrowth'),number('twinInvestment'),number('twinMonths'));$('#twinResult').innerHTML='<div class="kpis">'+[['Monthly revenue',money(r.income)],['Monthly contribution after fixed costs',money(r.profit)],['Cumulative profit less investment',money(r.net)],['Break-even revenue',r.breakEven===null?'Not available':money(r.breakEven)]].map(([k,v])=>'<div class="card"><div class="muted">'+k+'</div><div class="metric">'+v+'</div></div>').join('')+'</div><p class="notice">'+(r.payback===null?'No positive operating contribution under these assumptions.':'Estimated investment payback: '+r.payback.toFixed(1)+' months.')+'</p>'}
