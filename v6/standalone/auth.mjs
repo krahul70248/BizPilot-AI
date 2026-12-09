@@ -115,7 +115,7 @@ async function handler(r,e){
  if(identity)h.set('oai-authenticated-user-id',identity.subject);
  if(!identity&&(p==='/'||p==='/index.html'))return guestPage();
  const response=await app.fetch(new Request(r,{headers:h}),e);
- if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.set('Referrer-Policy','same-origin');out.set('X-Robots-Tag','noindex, nofollow');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
+ if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.set('Referrer-Policy','same-origin');out.set('X-Robots-Tag','noindex, nofollow');return new Response(html.replace('</footer>','<form method="post" action="/auth/logout" style="display:inline-flex;margin:8px 0;align-items:center"><button type="submit" class="outline">Sign out</button></form></footer>'),{status:response.status,headers:out})}
  return response;
 }
 export default {async fetch(r,e){try{return await handler(r,e)}catch(error){const stage=error instanceof AuthFailure?error.stage:'internal';const status=error instanceof AuthFailure?error.status:0;console.warn('BizPilot authentication failure',stage,status);return respond('Authentication service unavailable. Please try again. Reference: '+stage+(status?'-'+status:''),503)}},scheduled:app.scheduled};
