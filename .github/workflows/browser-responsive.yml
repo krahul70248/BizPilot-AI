@@ -8,6 +8,7 @@ on:
       - 'v6/tests/browser-responsive.mjs'
       - 'v6/tests/business-impact.mjs'
       - 'v6/tests/payment-contracts.mjs'
+      - 'v6/tests/accounting-contracts.mjs'
       - '.github/workflows/browser-responsive.yml'
   pull_request:
     paths:
@@ -33,4 +34,5 @@ jobs:
       - run: npm run build
       - run: node tests/business-impact.mjs
       - run: node tests/payment-contracts.mjs
+      - run: node tests/accounting-contracts.mjs
       - run: node tests/browser-responsive.mjs
