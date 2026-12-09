@@ -310,3 +310,9 @@ A separate Auth0 Universal Login Worker supports Google and email/password signu
 - Drafts scoped to current workspace; local suggestions can link recorded metrics to tasks.
 - Missing 30-day sales and gross profit now display as unavailable.
 - Regression tests for invalid model responses and empty-workspace guidance passed.
+
+### Version 27.1.1
+
+- Local synthetic load suite: 24 isolated tenants, 24,000 rows, 288 reads, concurrent-write conflict checks.
+- Explicit pre-commit storage capacity guard; existing records survive rejected oversized imports.
+- Production throughput and third-party certification are not claimed.

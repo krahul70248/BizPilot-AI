@@ -11,7 +11,7 @@ class TransactionalRecords {
   }
   const item=this.reads.get(key);return item.value===null?null:{json:async()=>JSON.parse(item.value)};
  }
- async put(key,value){if(!this.reads.has(key))await this.get(key);this.writes.set(key,String(value))}
+ async put(key,value){const serialized=String(value);if(new TextEncoder().encode(serialized).byteLength>1800000)throw Error('Business record exceeds storage capacity (1.8 MB). No changes saved; export records and contact support for a larger workspace.');if(!this.reads.has(key))await this.get(key);this.writes.set(key,serialized)}
  async commit(audit){
   if(!this.writes.size)return;
   const stmts=[...this.writes].map(([k,v])=>this.db.prepare('INSERT INTO business_records(key,value,revision) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,revision=excluded.revision,updated_at=CURRENT_TIMESTAMP').bind(k,v,this.reads.get(k).revision+1));
