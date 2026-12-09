@@ -41,6 +41,24 @@ try{
   const r=await call('impact','GET',undefined,'impact-audit',id);assert.equal(r.industry,industry);assert.equal(r.metrics.find(m=>m.id===metric).value,expected);assert.equal(r.tasks.length,0);
   const p=await call('impact/plan','POST',{local:true},'impact-audit',id);assert.ok(p.actions.length);
  }
+ // Exercise lead lifecycle, cash ledger and invoice amounts against the same API used by UI controls.
+ const {lead}=await call('enterprise/leads','POST',{name:'Synthetic customer',value:1250,followUp:today,notes:'Isolated test'});
+ assert.equal(lead.stage,'New');
+ assert.equal((await call('enterprise/leads','PUT',{id:lead.id,stage:'Won'})).lead.stage,'Won');
+ await call('enterprise/leads','PUT',{id:lead.id,stage:'Invalid'},'impact-audit','default',400);
+ await call('enterprise/leads','PUT',{id:lead.id,stage:'Lost'},'other-owner','default',404);
+ const {invoice}=await call('enterprise/billing','POST',{customer:'Synthetic customer',description:'Test invoice',quantity:3,unitPrice:19.95,due:today});
+ assert.equal(invoice.amount,5985);assert.equal(invoice.status,'Unpaid');
+ await call('enterprise/billing','PUT',{id:invoice.id,action:'verify-test',linkId:'missing'},'impact-audit','default',400);
+ assert.equal((await call('enterprise/billing','PUT',{id:invoice.id,action:'record-manual'})).invoice.status,'Manually recorded');
+ await call('enterprise/billing','PUT',{id:invoice.id,action:'record-manual'},'impact-audit','default',400);
+ await call('cash','POST',{title:'Synthetic receipt',kind:'in',category:'Sales',amount:1000,date:today});
+ await call('cash','POST',{title:'Synthetic cost',kind:'out',category:'Other',amount:275.5,date:today});
+ const ledger=await call('cash');assert.equal(ledger.entries.reduce((sum,e)=>sum+(e.kind==='in'?e.amount:-e.amount),0),724.5);
+ assert.equal((await call('cash','GET',undefined,'other-owner')).entries.length,0);
+ const summary=await call('enterprise/summary');assert.equal(summary.leads[0].stage,'Won');assert.equal(summary.invoices[0].status,'Manually recorded');
+ assert.equal((await call('enterprise/summary','GET',undefined,'other-owner')).invoices.length,0);
+ console.log('PASS: CRM lifecycle, invoice 5985 minor units, manual versus verified payment, duplicate prevention, cash net 724.5, tenant isolation');
  const payment=await call('payments');assert.equal(payment.configured,false);assert.equal(payment.links.length,0);
  await call('payments','POST',{amount:100,description:'Synthetic payment'},'impact-audit','default',503);
  for(const provider of ['zoho','quickbooks']){
