@@ -799,3 +799,22 @@ render=function(){
  section.innerHTML='<div class="eyebrow">CEO INTELLIGENCE · RECORDED EVIDENCE</div><h2>Executive decision brief</h2><p class="muted">As of '+esc(e.asOf)+' · '+esc(e.notice)+'</p><div class="executive-coverage">'+[['Sales days',c.salesDays+' / 30'],['Cash entries',c.cash],['Invoices',c.invoices],['Leads',c.leads],['Stock items',c.stock],['Open decisions',e.openDecisions]].map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(String(v))+'</strong></div>').join('')+'</div><h3>Recorded risk watch</h3>'+ (e.risks.length?e.risks.map(r=>'<div class="executive-risk"><div><small>'+esc(r.role)+' · '+esc(String(r.coverage))+' source records</small><h4>'+esc(r.title)+'</h4><p>'+esc(r.basis)+'</p><p>'+esc(r.action)+'</p></div><strong>'+esc(val(r.value,r.unit))+'</strong><button class="secondary" '+(r.id==='stock'?'data-view="inventory"':'data-engine-jump="engineDetect"')+'>Review</button></div>').join(''):'<p>No active signal in the available records. Add missing records before assessing business health.</p>')+'<h3>Measured decision reviews</h3>'+(e.reviewedDecisions.length?e.reviewedDecisions.slice(-5).reverse().map(d=>'<div class="executive-risk"><div><h4>'+esc(d.title)+'</h4><p>'+esc(d.baselineAsOf)+' → '+esc(d.outcomeAsOf)+' · '+esc(String(d.baselineCoverage))+' → '+esc(String(d.outcomeCoverage))+' source records</p></div><strong>'+esc(val(d.baseline,d.unit))+' → '+esc(val(d.outcome,d.unit))+'</strong></div>').join(''):'<p>No reviewed decisions yet. Approve a recorded signal and later review the outcome with evidence.</p>');
  anchor.before(section);
 };
+
+// Offline-to-online launch roadmap: practical routes, not invented completion or sales.
+function digitalRoadmap29(industry){
+ const service=['Services','Freelance','Startup','Other'].includes(industry);
+ return [
+ {title:'Establish your digital business',detail:'Choose your business category, currency and operating details.',view:'businesses',action:'Set up business'},
+ {title:service?'Build your service list':'Build your product catalog',detail:service?'Define service names, prices and delivery costs; record real completed work.':'Record actual product descriptions, physical stock, costs and prices before listing online.',view:service?'sales':'inventory',action:service?'Record services':'Manage stock'},
+ {title:'Find customers online',detail:'Create a campaign draft and track real enquiries. Publish only after reviewing the content in your own channel.',view:'marketing',action:'Plan marketing'},
+ {title:'Accept and reconcile payments',detail:'Connect an eligible merchant provider or attach your own checkout link. Confirm settled funds before recording payment.',view:'commerce',action:'Review payment setup'},
+ {title:'Connect existing systems',detail:'Import real orders or connect a compatible POS. Check records for duplicates and reconcile totals.',view:'integrations',action:'Connect systems'},
+ {title:'Measure and improve',detail:'Review sales, costs and real customer activity; approve an improvement action and measure its outcome.',view:'launch',action:'Improve business'}
+ ];
+}
+function digitalRoadmapCard29(profile){
+ const steps=digitalRoadmap29(profile.industry);
+ return '<section class="card digital-roadmap29"><div class="eyebrow">FROM OFFLINE TO ONLINE</div><h2>Take your business digital, one step at a time.</h2><p class="muted">Personalized for '+esc(profile.industry||'your business')+'. This guide does not publish a store, connect accounts or mark steps completed automatically. You control every decision.</p><div class="digital-grid29">'+steps.map((step,i)=>'<article><span class="digital-number29">'+String(i+1).padStart(2,'0')+'</span><h3>'+esc(step.title)+'</h3><p>'+esc(step.detail)+'</p><button class="outline" data-view="'+esc(step.view)+'">'+esc(step.action)+'</button></article>').join('')+'</div></section>';
+}
+const render29=render;
+render=function(){render29();if(view==='overview'||view==='launch'){const page=$('#page');if(page)page.insertAdjacentHTML('beforeend',digitalRoadmapCard29(currentProfile()))}};
