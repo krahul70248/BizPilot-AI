@@ -321,3 +321,7 @@ A separate Auth0 Universal Login Worker supports Google and email/password signu
 
 - Atomic chunked storage up to 4.5 MB per logical record; 14,000-row local test, concurrent revision protection, Unicode round trip and no-loss oversized rejection. Not enterprise-scale production throughput. After chunked records are written, rollback requires chunk-aware code or verified migration.
 - Fixed favicon and static HEAD responses. Full local test suite passed. External login, merchant settlement and independent audit remain release gates.
+
+### Version 28.0 — approved business autopilot
+
+- Explicit owner approval atomically creates a private linked task, with recorded risk and baseline, including physical low-stock signals. Outcome review compares real saved records and closes the linked task; cancellation closes open tasks. No external payment, purchase or message is executed. Synthetic concurrency, stock outcome, cancellation and tenant isolation tests passed. Independent hosting/authentication, merchant settlement, external audit and real pilot evidence remain launch gates.

@@ -116,7 +116,7 @@ function executiveReview27(snapshot,rows,stock,decisions,today){
  const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today);
  const days=new Set(recent.map(r=>r.date)).size;
  const risk=snapshot.metrics.filter(m=>m.coverage&&m.value>0).map(m=>({id:m.id,title:m.title,role:m.role,value:m.value,unit:m.unit,basis:m.basis,action:m.action,coverage:m.coverage}));
- if(low.length)risk.push({id:'stock',title:'Stock at or below threshold',role:'Operations',value:low.length,unit:'count',basis:'Latest recorded physical counts and stock movements; verify counts before ordering.',action:'Review inventory and confirm replenishment needs.',coverage:items.length});
+ if(low.length&&!risk.some(r=>r.id==='stock'))risk.push({id:'stock',title:'Stock at or below threshold',role:'Operations',value:low.length,unit:'count',basis:'Latest recorded physical counts and stock movements; verify counts before ordering.',action:'Review inventory and confirm replenishment needs.',coverage:items.length});
  const reviewed=decisions.filter(d=>d.status==='Reviewed');
  return {asOf:today,coverage:{...snapshot.coverage,stock:items.length,salesDays:days},risks:risk,openDecisions:decisions.filter(d=>d.status==='Approved').length,reviewedDecisions:reviewed.map(d=>({id:d.id,title:d.title,unit:d.unit,baseline:d.baseline,outcome:d.outcome,change:d.change,baselineCoverage:d.baselineCoverage,outcomeCoverage:d.outcomeCoverage,baselineAsOf:d.baselineAsOf,outcomeAsOf:d.outcomeAsOf})),notice:'Recorded signals only. Missing data is not proof of zero risk; comparisons do not establish causation.'};
 }
@@ -124,15 +124,29 @@ async function intelligenceApi(path,method,request,env,scope,key,profile){
  const recordKey=scope+'intelligence_decisions.json',today=iso(new Date());
  const [rows,cash,invoices,leads,decisions]=await Promise.all([readRows(env,key),readJSON(env,scope+'cash.json',[]),readJSON(env,scope+'billing.json',[]),readJSON(env,scope+'leads.json',[]),readJSON(env,recordKey,[])]);
  const snapshot=intelligenceSnapshot(rows,cash,invoices,leads,today);
- if(path==='/api/intelligence'&&method==='GET'){const stock=await readJSON(env,scope+'actual_stock.json',{items:{}});return json({snapshot,decisions,executive:executiveReview27(snapshot,rows,stock,decisions,today),notice:'Observed changes are not proof that an action caused them. Missing records are not verified zeros.'});}
+ const stock=await readJSON(env,scope+'actual_stock.json',{items:{}}),items=Object.values(stock.items||{});
+ snapshot.metrics.push({id:'stock',role:'Operations',title:'Stock at or below threshold',value:items.filter(i=>i.quantity<=i.threshold).length,unit:'count',coverage:items.length,basis:'Latest recorded physical counts and movements; verify counts before ordering.',action:'Review inventory and confirm replenishment needs.'});
+ const taskKey=scope+'impact_tasks.json';
+ const tasks=await readJSON(env,taskKey,[]);
+ if(path==='/api/intelligence'&&method==='GET'){return json({snapshot,decisions:decisions.map(d=>({...d,taskStatus:tasks.find(t=>t.id===d.taskId)?.status||null})),executive:executiveReview27(snapshot,rows,stock,decisions,today),notice:'Observed changes are not proof that an action caused them. Missing records are not verified zeros.'});}
+
+
  if(path==='/api/intelligence/approve'&&method==='POST'){
   const b=await body(request),m=snapshot.metrics.find(x=>x.id===b.metricId);if(b.confirm!==true||!m||!m.coverage||m.value<=0)return fail('Approve an active recorded signal');
   if(decisions.some(d=>d.metricId===m.id&&d.status==='Approved'))return fail('An open decision already exists',409);if(decisions.length>=500)return fail('Decision limit reached');
-  const d={id:crypto.randomUUID(),metricId:m.id,title:m.title,action:m.action,unit:m.unit,baseline:m.value,baselineCoverage:m.coverage,baselineAsOf:today,status:'Approved',createdAt:new Date().toISOString()};decisions.push(d);await env.BUCKET.put(recordKey,JSON.stringify(decisions));return json({decision:d});
+  if(tasks.length>=1000)return fail('Action limit reached');
+  const d={id:crypto.randomUUID(),taskId:crypto.randomUUID(),metricId:m.id,title:m.title,action:m.action,unit:m.unit,baseline:m.value,baselineCoverage:m.coverage,baselineAsOf:today,status:'Approved',createdAt:new Date().toISOString()};const task={id:d.taskId,decisionId:d.id,industry:profile.industry,title:m.title,owner:'Business owner',due:today,status:'Planned',source:'Autopilot-approved',detail:m.action,createdAt:d.createdAt,metricId:null,target:null,direction:null};
+  decisions.push(d);tasks.push(task);await env.BUCKET.put(recordKey,JSON.stringify(decisions));await env.BUCKET.put(taskKey,JSON.stringify(tasks));return json({decision:d,task});
  }
  if(path==='/api/intelligence/outcome'&&method==='POST'){
   const b=await body(request),d=decisions.find(x=>x.id===b.id);if(!d||d.status!=='Approved')return fail('Open decision not found',404);if(b.confirm!==true||typeof b.evidence!=='string'||!b.evidence.trim())return fail('Confirm outcome review and provide evidence');
-  const m=snapshot.metrics.find(x=>x.id===d.metricId);if(!m?.coverage)return fail('No comparable current records');d.evidence=shortText(b.evidence,500);d.outcome=m.value;d.outcomeCoverage=m.coverage;d.outcomeAsOf=today;d.change=d.baseline-d.outcome;d.status='Reviewed';d.reviewedAt=new Date().toISOString();await env.BUCKET.put(recordKey,JSON.stringify(decisions));return json({decision:d});
+  const linked=tasks.find(t=>t.id===d.taskId);if(d.taskId&&(!linked||linked.status==='Cancelled'))return fail('Linked action cancelled or unavailable; cancel this decision instead',409);
+  const m=snapshot.metrics.find(x=>x.id===d.metricId);if(!m?.coverage)return fail('No comparable current records');d.evidence=shortText(b.evidence,500);d.outcome=m.value;d.outcomeCoverage=m.coverage;d.outcomeAsOf=today;d.change=d.baseline-d.outcome;d.status='Reviewed';d.reviewedAt=new Date().toISOString();if(linked&&linked.status!=='Done'){linked.status='Done';linked.completedAt=d.reviewedAt;linked.evidence=d.evidence;linked.outcome=null;linked.targetMet=null;await env.BUCKET.put(taskKey,JSON.stringify(tasks))}await env.BUCKET.put(recordKey,JSON.stringify(decisions));return json({decision:d});
+ }
+ if(path==='/api/intelligence/cancel'&&method==='POST'){
+  const b=await body(request),d=decisions.find(x=>x.id===b.id);if(!d||d.status!=='Approved')return fail('Open decision not found',404);if(b.confirm!==true)return fail('Confirm cancellation');
+  const linked=tasks.find(t=>t.id===d.taskId);if(linked?.status==='Done')return fail('Action already completed; record an outcome instead',409);
+  if(linked){linked.status='Cancelled';await env.BUCKET.put(taskKey,JSON.stringify(tasks))}d.status='Cancelled';d.cancelledAt=new Date().toISOString();await env.BUCKET.put(recordKey,JSON.stringify(decisions));return json({decision:d});
  }
  if(path==='/api/intelligence/boardroom'&&method==='POST'){
   const b=await body(request);if(b.consent!==true)return fail('Explicit consent required');if(!env.GEMINI_API_KEY)return fail('Gemini not configured',503);if(!snapshot.metrics.some(m=>m.coverage))return fail('Record actual business activity first');
