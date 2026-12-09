@@ -11,6 +11,8 @@ DEMO Pragati Office & Print, Patna; A4 paper count 20 + receipt 10 - sale 5 = 25
 2. Operations member report was estimating stock risks from sales forecasts, not measured inventory (reported 2 rather than 1 measured risk and missed unsold toner). Use recorded stock and threshold shortfall, explicitly describe basis; role report and revoke verified.
 3. Cash API converted boolean true to ₹1, accepted 200. Strict numeric amount validation now rejects malformed values; verified ledger remains unchanged.
 
+4. Browser owner workflow timed out waiting for CRM submission after a background enterprise refresh could replace the form. Background reads now preserve dirty enterprise forms; successful explicit mutations still refresh their view. Added deterministic delayed-read browser regression; local suite passes, browser rerun pending.
+
 ## Results
 PASS: 44 owner API operations against actual built Worker and SQLite, tenant isolation, invalid inputs, duplicate order rejection, multi-line basket, service order, CRM stage update, manual invoice reconciliation, cash, persisted reopen and revoked invitation.
 PASS: npm test (backend/database/analytics/reliability/actual records/providers/OAuth/standalone auth/load/guest/owner journey). 107 auth gates, 32 authenticated GET routes, 75 cross-origin/malformed mutations and 200 scenario/record calculation cases.
@@ -18,7 +20,7 @@ PASS: payment and accounting contract fixtures; five payment providers, read-onl
 PASS: impact suite covering nine industries, action evidence, conversion percentage and local plan.
 PASS: locally simulated 100 tenants and 1,000,000 synthetic transactions, SQLite integrity and backup restoration.
 PASS: live 7/30/90 day report filters and honest empty states; production data not changed.
-BLOCKED: local Chromium binary unavailable; expanded browser suite in GitHub Actions (profile, cash validity, ledger download, CRM, invoice and refresh). See run 48384393116 for latest result.
+PASS: first GitHub Chromium run checked 27 views across six widths, 12 logo/theme checks, stock-to-sale and action-to-impact workflows, profile, cash validity and ledger download. FAIL: CRM submission timed out in that run. Source fix and delayed-read regression submitted; see rerun 48384937947 for result.
 BLOCKED: live merchant settlement, Zoho/QuickBooks OAuth, Tally physical installation, independent external security review, real provider credentials and actual email signup. No real payment or actual message authorized.
 BLOCKED: Google Search Console shows discovered, currently not indexed; sitemap discovered; indexing is controlled by Google.
 NOT TESTED: comprehensive physical-device performance, every individual button and invalid form input, signed-in real external test accounts, production backup restoration, full GST invoice compliance, actual customer usability.
