@@ -44,9 +44,12 @@ const session=login.headers.getSetCookie().find(x=>x.startsWith('__Host-bp_sessi
 const request=(path,method='GET',data,token=session)=>call(path,{method,headers:{cookie:token,Origin:origin,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
 assert.equal((await request('/')).headers.get('x-robots-tag'),'noindex, nofollow');
 const signedDashboard=await (await request('/')).text();
-assert.match(signedDashboard,/<header>[\s\S]*?data-view="commerce"[\s\S]*?Payment setup[\s\S]*?<form method="post" action="\/auth\/logout"[\s\S]*?<\/form><\/div><\/header>/);
+const workspaceHeader=signedDashboard.match(/<header>[\s\S]*?<\/header>/)?.[0];
+assert.ok(workspaceHeader);assert.doesNotMatch(workspaceHeader,/data-view="commerce"|auth\/logout/);
+assert.match(signedDashboard,/data-view="commerce"/);
+assert.match(signedDashboard,/<footer>[\s\S]*?<form method="post" action="\/auth\/logout"[\s\S]*?<\/form><\/footer>/);
 assert.doesNotMatch(signedDashboard,/action="\/auth\/logout" style="position:fixed/);
-console.log('PASS: payment and sign-out actions stay in the header, separate from floating assistant');
+console.log('PASS: payment navigation stays available; sign-out stays in footer, separate from floating assistant');
 assert.equal((await request('/api/businesses')).status,200);
 assert.equal((await request('/api/businesses','POST',{name:'Alpha business',industry:'Services',size:'Small'})).status,200);
 subject='auth0|beta';s=await start('signup');const beta=(await finish(s)).headers.getSetCookie().find(x=>x.startsWith('__Host-bp_session=')).split(';')[0];
