@@ -116,3 +116,22 @@ console.log('PASS: asynchronous refresh preserves unsaved form drafts');
  assert.ok(marketingLine);assert.ok(!marketingLine.includes("\\\\n\\\\n"),'Draft must not contain escaped literal newlines');
  console.log('PASS: explicit planning/payment inputs and marketing draft newline formatting');
 }
+
+
+// Deterministic varied inputs: verify the calculations are not tied to fixed demo values.
+vm.runInContext(`
+let seed=20261209;
+const nextRandom=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+for(let run=0;run<200;run++){
+ const q=1+Math.floor(nextRandom()*1000),p=1+Math.floor(nextRandom()*500),c=Math.floor(nextRandom()*500),f=Math.floor(nextRandom()*10000),v=Math.floor(nextRandom()*201)-100,change=Math.floor(nextRandom()*151)-75;
+ const result=scenario62(q,p,c,f,v,change);
+ const units=q*(1+v/100),salePrice=p*(1+change/100);
+ const expected=units*salePrice-units*c-f;
+ if(Math.abs(result.next-expected)>1e-6||Math.abs(result.revenue-units*salePrice)>1e-6||Math.abs(result.delta-(expected-(q*p-q*c-f)))>1e-6)throw Error('Varied scenario calculation failed: '+run);
+ const sales=Array.from({length:1+run%12},(_,i)=>({date:'2026-12-01',product:'Item '+i%3,units:i+1,price:p+i,cost:c,stock:100-i,order_id:String(i)}));
+ rows=sales;const totals=analyze();
+ const revenue=sales.reduce((sum,row)=>sum+row.units*row.price,0),profit=sales.reduce((sum,row)=>sum+row.units*(row.price-row.cost),0);
+ if(Math.abs(totals.rev-revenue)>1e-6||Math.abs(totals.profit-profit)>1e-6)throw Error('Varied record calculation failed: '+run);
+}
+`,c);
+console.log('PASS: 200 varied scenario and recorded-sales calculation cases');
