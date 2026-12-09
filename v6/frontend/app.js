@@ -818,3 +818,24 @@ function digitalRoadmapCard29(profile){
 }
 const render29=render;
 render=function(){render29();if(view==='overview'||view==='launch'){const page=$('#page');if(page)page.insertAdjacentHTML('beforeend',digitalRoadmapCard29(currentProfile()))}};
+
+// A privacy-minimal inventory export for moving an existing business online.
+function digitalCatalog30(snapshot){
+ const recent=new Map();
+ for(const row of snapshot?.transactions||[]){
+  if(typeof row.product!=='string'||!Number.isFinite(row.price)||row.price<0||typeof row.date!=='string')continue;
+  if(!recent.has(row.product)||row.date>recent.get(row.product).date)recent.set(row.product,{price:row.price,date:row.date});
+ }
+ return (snapshot?.inventory||[]).filter(p=>typeof p.product==='string'&&Number.isFinite(p.quantity)&&p.quantity>=0).map(p=>{
+  const price=recent.get(p.product);
+  return {name:p.product,stock:p.quantity,lastObservedPrice:price?.price??'',priceDate:price?.date??''};
+ });
+}
+function digitalCatalogCSV30(snapshot){
+ return ['product_name,recorded_stock,last_observed_sale_price_inr,price_observed_date',...digitalCatalog30(snapshot).map(r=>[r.name,r.stock,r.lastObservedPrice,r.priceDate].map(csvCell).join(','))].join('\n');
+}
+const render30=render;
+render=function(){render30();if(view!=='overview')return;const anchor=$('.digital-roadmap29'),snapshot=actual15(),items=digitalCatalog30(snapshot);if(!anchor)return;
+ anchor.insertAdjacentHTML('beforeend','<section class="digital-export30"><h3>Prepare your online product catalog</h3><p class="muted">'+(snapshot?items.length+' products with recorded physical stock.':'Load your saved inventory first.')+' Export only product names, recorded quantities and last observed sale prices where available. No customer details, costs or credentials are included. Review current prices and marketplace requirements before publishing.</p><button class="outline" id="digitalCatalog30" '+(items.length?'':'disabled')+'>Download catalog CSV</button></section>');
+};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id!=='digitalCatalog30')return;const snapshot=actual15();if(!snapshot||!digitalCatalog30(snapshot).length)return;download('bizpilot-online-catalog.csv',digitalCatalogCSV30(snapshot))});
