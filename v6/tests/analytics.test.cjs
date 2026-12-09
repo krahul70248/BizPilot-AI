@@ -63,3 +63,10 @@ if(briefingClock62(sameInstant,'hi','Asia/Kolkata').greeting!=='शुभ सं
 if(new Set(Array.from({length:18},(_,i)=>noteText18(i*60000))).size!==18)throw Error('Founder rotation');
 `,c);
 console.log('PASS: global local clock, Hindi greeting, founder rotation');
+vm.runInContext(`
+const retailRoadmap=digitalRoadmap29('Retail'),serviceRoadmap=digitalRoadmap29('Services');
+if(retailRoadmap.length!==6||retailRoadmap[1].view!=='inventory'||serviceRoadmap[1].view!=='sales')throw Error('Industry roadmap');
+if(!digitalRoadmapCard29({industry:'<script>x</script>'}).includes('&lt;script&gt;'))throw Error('Roadmap escaping');
+if(!digitalRoadmapCard29({industry:'Retail'}).includes('does not publish a store'))throw Error('Roadmap disclosure');
+`,c);
+console.log('PASS: industry-specific offline-to-online roadmap');
