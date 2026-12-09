@@ -37,3 +37,21 @@ vm.runInContext(`view='launch';launchFor=businessId;launchData={profile:{name:'<
 console.log('9.0 growth workspace render and escaping passed.');
 vm.runInContext(`const savedNow=Date.now;Date.now=()=>60000;const noteA=noteText18();Date.now=()=>120000;const noteB=noteText18();Date.now=savedNow;if(noteA===noteB||!dailyNote17().includes('every minute'))throw Error('Quote rotation failed');`,c);
 console.log('Founder note rotates by one-minute clock interval.');
+
+// Concurrent snapshot refreshes must discard obsolete periods and settle together.
+(async()=>{
+ const pending=[];
+ c.fakeSnapshot=path=>new Promise(resolve=>pending.push({path,resolve}));
+ vm.runInContext("serverReady=true;view='data';api=fakeSnapshot;period15=30;globalThis.firstRefresh=loadReal15();period15=7;globalThis.secondRefresh=loadReal15(true)",c);
+ assert.equal(c.firstRefresh,c.secondRefresh);
+ assert.equal(pending.length,1);
+ pending[0].resolve({period:30,alerts:[]});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(pending.length,2);
+ assert.equal(pending[1].path,'real/snapshot?days=7');
+ assert.equal(vm.runInContext('actual15()',c),null);
+ pending[1].resolve({period:7,alerts:[]});
+ await c.secondRefresh;
+ assert.equal(vm.runInContext('actual15().period',c),7);
+ console.log('PASS: coalesced refresh, obsolete period rejection, latest snapshot');
+})().catch(error=>{console.error(error);process.exitCode=1});
