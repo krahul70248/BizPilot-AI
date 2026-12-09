@@ -6,7 +6,7 @@ const hash=async s=>b64(await crypto.subtle.digest('SHA-256',enc.encode(s)));
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const cookie=(name,value,age)=>`__Host-bp_${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`;
 const read=(r,n)=>{const m=(r.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-bp_'+n+'='));const v=m.length===1?m[0].split('=')[1]:'';return /^[A-Za-z0-9_-]{43}$/.test(v)?v:null};
-const headers={'Strict-Transport-Security':'max-age=31536000','X-Frame-Options':'DENY','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
+const headers={'X-Robots-Tag':'noindex, nofollow','Strict-Transport-Security':'max-age=31536000','X-Frame-Options':'DENY','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const respond=(body,status=200,extra={})=>new Response(body,{status,headers:{...headers,...extra}});
 const redirect=(location,cookies=[])=>{const h=new Headers({...headers,Location:location});for(const c of cookies)h.append('Set-Cookie',c);return new Response(null,{status:303,headers:h})};
 function config(e,u){
@@ -59,6 +59,14 @@ async function boundedForm(r){
 }
 async function handler(r,e){
  const u=new URL(r.url),p=u.pathname,c=config(e,u),method=r.method;
+ // Index only the public landing page, never authentication or tenant content.
+ if((p==='/robots.txt'||p==='/sitemap.xml')&&method==='GET'){
+  if(u.protocol!=='https:'||u.origin!==e.PUBLIC_ORIGIN)return respond('Not found',404);
+  const robots=p==='/robots.txt';
+  const content=robots?'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /login\nSitemap: '+u.origin+'/sitemap.xml\n':'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+u.origin+'/</loc></url></urlset>';
+  const out=new Headers(headers);out.delete('X-Robots-Tag');out.set('Content-Type',robots?'text/plain; charset=utf-8':'application/xml; charset=utf-8');out.set('Cache-Control','public, max-age=3600');return new Response(content,{headers:out});
+ }
+
  if(p==='/login'||p==='/auth')return method==='GET'?page(!!c,'',c?.base):respond('Method not allowed',405);
  if(p==='/auth/start'){
   if(method!=='POST'||r.headers.get('Origin')!==u.origin)return respond('Forbidden',403);
@@ -101,13 +109,13 @@ async function handler(r,e){
   return redirect('/login',[cookie('session','',0)]);
  }
  // Public onboarding can run without provider credentials, but private APIs fail closed.
- const guestPage=async()=>{const response=await app.fetch(new Request(u.origin+'/',{headers:new Headers()}),e);const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');return new Response(html.replaceAll('/signin-with-chatgpt?return_to=/','/login').replaceAll(' (ChatGPT sign-in)',''),{status:response.status,headers:out})};
+ const guestPage=async()=>{const response=await app.fetch(new Request(u.origin+'/',{headers:new Headers()}),e);const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.delete('X-Robots-Tag');const seo='<meta name="description" content="BizPilot AI by Rahul Kumar helps businesses track sales, inventory, cash flow, invoices and measure improvement with AI-assisted insights."><link rel="canonical" href="'+u.origin+'/"><meta property="og:title" content="BizPilot AI | Intelligent business workspace"><meta property="og:description" content="Understand your business, act on real records and measure results."><meta property="og:type" content="website"><meta property="og:url" content="'+u.origin+'/"><meta name="robots" content="index, follow">';return new Response(html.replaceAll('/signin-with-chatgpt?return_to=/','/login').replaceAll(' (ChatGPT sign-in)','').replace('</head>',seo+'</head>'),{status:response.status,headers:out})};
  if(!c){if(e.DB&&e.PUBLIC_ORIGIN===u.origin&&method==='GET'&&['/','/index.html'].includes(p))return guestPage();return p.startsWith('/api/')?respond('Independent authentication is not configured',503):p==='/'?page(false):(['/style.css','/welcome.css','/icon.svg','/guest.js'].includes(p)&&method==='GET'?app.fetch(new Request(r,{headers:new Headers()}),e):respond('Unavailable',503));}
  const identity=await session(r,e),h=new Headers(r.headers);for(const name of [...h.keys()])if(name.startsWith('oai-authenticated-'))h.delete(name);
  if(identity)h.set('oai-authenticated-user-id',identity.subject);
  if(!identity&&(p==='/'||p==='/index.html'))return guestPage();
  const response=await app.fetch(new Request(r,{headers:h}),e);
- if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.set('Referrer-Policy','same-origin');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
+ if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.set('Referrer-Policy','same-origin');out.set('X-Robots-Tag','noindex, nofollow');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
  return response;
 }
 export default {async fetch(r,e){try{return await handler(r,e)}catch(error){const stage=error instanceof AuthFailure?error.stage:'internal';const status=error instanceof AuthFailure?error.status:0;console.warn('BizPilot authentication failure',stage,status);return respond('Authentication service unavailable. Please try again. Reference: '+stage+(status?'-'+status:''),503)}},scheduled:app.scheduled};

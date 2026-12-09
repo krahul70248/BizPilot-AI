@@ -7,6 +7,9 @@ const origin='https://business.example',env={DB,AUTH0_DOMAIN:'example.auth0.com'
 const call=(path,options={},e=env)=>worker.fetch(new Request(origin+path,options),e);
 assert.equal((await call('/',{},{})).status,503);
 const guest=await call('/',{},{DB,PUBLIC_ORIGIN:origin});assert.equal(guest.status,200);const guestHtml=await guest.text();assert.match(guestHtml,/guestProfile/);assert.doesNotMatch(guestHtml,/ChatGPT|signin-with-chatgpt/);assert.match(guestHtml,/href="\/login"/);assert.equal((await call('/api/businesses',{},{DB,PUBLIC_ORIGIN:origin})).status,503);
+assert.match(guestHtml,/rel="canonical" href="https:\/\/business.example\/"/);assert.equal(guest.headers.get('x-robots-tag'),null);
+const robots=await call('/robots.txt');assert.equal(robots.status,200);assert.match(await robots.text(),/Disallow: \/api\//);assert.equal(robots.headers.get('x-robots-tag'),null);
+const sitemap=await call('/sitemap.xml');assert.match(await sitemap.text(),/<loc>https:\/\/business.example\/<\/loc>/);assert.equal((await call('/login')).headers.get('x-robots-tag'),'noindex, nofollow');
 assert.equal((await call('/api/businesses',{headers:{'oai-authenticated-user-id':'forged'}})).status,401);
 assert.equal((await call('/auth/start',{method:'POST',body:new URLSearchParams({mode:'google'})})).status,403);
 const loginPage=await call('/login');assert.equal(loginPage.headers.get('referrer-policy'),'same-origin');assert.match(loginPage.headers.get('content-security-policy'),/form-action 'self' https:\/\/example\.auth0\.com/);assert.equal((await call('/auth/start',{method:'POST',headers:{Origin:'null'},body:new URLSearchParams({mode:'google'})})).status,403);assert.equal((await call('/auth/start',{method:'POST',headers:{Origin:'https://attacker.example'},body:new URLSearchParams({mode:'google'})})).status,403);
@@ -39,6 +42,7 @@ const login=await finish(s);assert.equal(login.status,303);assert.equal(Buffer.f
 assert.equal((await finish(s)).status,400);
 const session=login.headers.getSetCookie().find(x=>x.startsWith('__Host-bp_session=')).split(';')[0];
 const request=(path,method='GET',data,token=session)=>call(path,{method,headers:{cookie:token,Origin:origin,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
+assert.equal((await request('/')).headers.get('x-robots-tag'),'noindex, nofollow');
 assert.equal((await request('/api/businesses')).status,200);
 assert.equal((await request('/api/businesses','POST',{name:'Alpha business',industry:'Services',size:'Small'})).status,200);
 subject='auth0|beta';s=await start('signup');const beta=(await finish(s)).headers.getSetCookie().find(x=>x.startsWith('__Host-bp_session=')).split(';')[0];
