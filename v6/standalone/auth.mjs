@@ -14,7 +14,7 @@ function config(e,u){
  if(e.PUBLIC_ORIGIN!==u.origin||u.protocol!=='https:')return null;
  return {base:'https://'+e.AUTH0_DOMAIN,callback:e.PUBLIC_ORIGIN+'/auth/callback'};
 }
-function page(ready,notice=''){return respond(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BizPilot AI | Sign in</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/welcome.css"><body class="welcome-page"><main class="welcome-main"><header class="welcome-brand"><span class="welcome-mark">B</span> BizPilot AI</header><div class="welcome-layout"><section class="welcome-story"><div class="eyebrow">YOUR BUSINESS. YOUR DECISIONS.</div><h1>Less guessing.<br>More clarity.</h1><p>Manage your own business, on your terms.</p></section><section class="welcome-login"><h2>Welcome to BizPilot AI</h2><p>${notice||'Sign in to your private workspace. No ChatGPT account required.'}</p>${ready?'<form method="post" action="/auth/start"><button class="welcome-signin" name="mode" value="login">Continue with email</button><button class="welcome-signin" name="mode" value="google">Continue with Google</button><button class="welcome-signin" name="mode" value="signup">Create account</button></form><p>Forgot your password? Choose email and use the reset option.</p>':'<p>Independent sign-in is not configured on this deployment.</p>'}</section></div><footer>Founder &amp; Developer: Rahul Kumar</footer></main></body></html>`,ready?200:503,{'Content-Type':'text/html; charset=utf-8'})}
+function page(ready,notice='',providerBase=''){return respond(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BizPilot AI | Sign in</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/welcome.css"><body class="welcome-page"><main class="welcome-main"><header class="welcome-brand"><span class="welcome-mark">B</span> BizPilot AI</header><div class="welcome-layout"><section class="welcome-story"><div class="eyebrow">YOUR BUSINESS. YOUR DECISIONS.</div><h1>Less guessing.<br>More clarity.</h1><p>Manage your own business, on your terms.</p></section><section class="welcome-login"><h2>Welcome to BizPilot AI</h2><p>${notice||'Sign in to your private workspace. No ChatGPT account required.'}</p>${ready?'<form method="post" action="/auth/start"><button class="welcome-signin" name="mode" value="login">Continue with email</button><button class="welcome-signin" name="mode" value="google">Continue with Google</button><button class="welcome-signin" name="mode" value="signup">Create account</button></form><p>Forgot your password? Choose email and use the reset option.</p>':'<p>Independent sign-in is not configured on this deployment.</p>'}</section></div><footer>Founder &amp; Developer: Rahul Kumar</footer></main></body></html>`,ready?200:503,{'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'same-origin','Content-Security-Policy':headers['Content-Security-Policy'].replace("form-action 'self'","form-action 'self'"+(providerBase?' '+providerBase:''))})}
 async function session(r,e){
  const v=read(r,'session');if(!v||!e.DB)return null;
  return e.DB.prepare('SELECT subject FROM bp_auth_sessions WHERE token_hash=? AND expires>?').bind(await hash(v),Date.now()).first();
@@ -52,7 +52,7 @@ async function boundedForm(r){
 }
 async function handler(r,e){
  const u=new URL(r.url),p=u.pathname,c=config(e,u),method=r.method;
- if(p==='/login'||p==='/auth')return method==='GET'?page(!!c):respond('Method not allowed',405);
+ if(p==='/login'||p==='/auth')return method==='GET'?page(!!c,'',c?.base):respond('Method not allowed',405);
  if(p==='/auth/start'){
   if(method!=='POST'||r.headers.get('Origin')!==u.origin)return respond('Forbidden',403);
   if(!c)return page(false);
@@ -75,7 +75,7 @@ async function handler(r,e){
   if(typeof tokens.access_token!=='string')throw Error('Missing token');
   const claims=await validateIdentity(c,e,tokens.id_token,await hash('nonce:'+row.verifier));
   const user=await provider(c,'/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token}});if(user.sub!==claims.sub)throw Error('Identity mismatch');
-  if(user.email_verified!==true||typeof user.sub!=='string'||!user.sub||user.sub.length>255)return page(true,'Verify your email with the identity provider, then sign in again.');
+  if(user.email_verified!==true||typeof user.sub!=='string'||!user.sub||user.sub.length>255)return page(true,'Verify your email with the identity provider, then sign in again.',c.base);
   const token=random(),previous=read(r,'session');if(previous)await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE token_hash=?').bind(await hash(previous)).run();
   await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE expires<=?').bind(Date.now()).run();
   await e.DB.prepare('INSERT INTO bp_auth_sessions(token_hash,subject,expires) VALUES(?,?,?)').bind(await hash(token),'auth0:'+e.AUTH0_DOMAIN+':'+user.sub,Date.now()+28800000).run();
@@ -93,7 +93,7 @@ async function handler(r,e){
  if(identity)h.set('oai-authenticated-user-id',identity.subject);
  if(!identity&&(p==='/'||p==='/index.html'))return guestPage();
  const response=await app.fetch(new Request(r,{headers:h}),e);
- if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
+ if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.set('Referrer-Policy','same-origin');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
  return response;
 }
 export default {async fetch(r,e){try{return await handler(r,e)}catch{return respond('Authentication service unavailable. Please try again.',503)}},scheduled:app.scheduled};

@@ -4,12 +4,15 @@ main = "v6/standalone/auth.mjs"
 compatibility_date = "2026-12-07"
 workers_dev = true
 preview_urls = false
+keep_vars = true
 
 [build]
 command = "npm --prefix v6 run build"
 
 [vars]
 PUBLIC_ORIGIN = "https://bizpilot-ai.krahul70248.workers.dev"
+AUTH0_DOMAIN = "dev-e0ibmh7x2tlbd0v1.us.auth0.com"
+AUTH0_CLIENT_ID = "gr4LtWpOsUMLzfjZAVsRies1hQ3Iit58"
 
 [[d1_databases]]
 binding = "DB"

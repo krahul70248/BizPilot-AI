@@ -9,6 +9,7 @@ assert.equal((await call('/',{},{})).status,503);
 const guest=await call('/',{},{DB,PUBLIC_ORIGIN:origin});assert.equal(guest.status,200);const guestHtml=await guest.text();assert.match(guestHtml,/guestProfile/);assert.doesNotMatch(guestHtml,/ChatGPT|signin-with-chatgpt/);assert.match(guestHtml,/href="\/login"/);assert.equal((await call('/api/businesses',{},{DB,PUBLIC_ORIGIN:origin})).status,503);
 assert.equal((await call('/api/businesses',{headers:{'oai-authenticated-user-id':'forged'}})).status,401);
 assert.equal((await call('/auth/start',{method:'POST',body:new URLSearchParams({mode:'google'})})).status,403);
+const loginPage=await call('/login');assert.equal(loginPage.headers.get('referrer-policy'),'same-origin');assert.match(loginPage.headers.get('content-security-policy'),/form-action 'self' https:\/\/example\.auth0\.com/);assert.equal((await call('/auth/start',{method:'POST',headers:{Origin:'null'},body:new URLSearchParams({mode:'google'})})).status,403);assert.equal((await call('/auth/start',{method:'POST',headers:{Origin:'https://attacker.example'},body:new URLSearchParams({mode:'google'})})).status,403);
 let verified=true,subject='google-oauth2|alpha',verifier,tokenFault='';
 const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
 const jwk={...await crypto.subtle.exportKey('jwk',pair.publicKey),kid:'test-key',alg:'RS256',use:'sig'};
