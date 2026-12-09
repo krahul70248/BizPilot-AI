@@ -20,6 +20,13 @@ The hosted workspace displays BizPilot AI 28.0. The repository retains versioned
 
 Each business owns its own merchant relationship; the platform does not claim to hold or settle customer funds. No test payment was initiated during this status check. Do not commit credentials or customer records. 
 
+## Catalog export fix — 9 December 2026
+
+- New Cloudflare active version `37894af9`: when no recorded inventory exists, download a header-only catalog template rather than showing a disabled button.
+- Real recorded inventory continues to export product, quantity and latest recorded sale price; no synthetic rows or customer details.
+- Verified the download event in the live signed-in workspace and navigation to all 19 main modules. Seven focused local catalog assertions passed. Source and regression tests are committed.
+- Merchant settlement, independent audit, search indexing and full disaster recovery remain open; this is not a claim of complete production certification.
+
 ## Previous implementation documentation
 
 # BizPilot AI 19.0 — Adaptive Business Intelligence OS
