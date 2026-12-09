@@ -122,8 +122,15 @@ try{
  await p.getByRole('row').filter({hasText:'DEMO supplier receipt'}).waitFor();
  const ledgerDownload=p.waitForEvent('download');
  await p.locator('#cashExport').click();assert.match((await ledgerDownload).suggestedFilename(),/\.csv$/);
+ // Intentionally delay a read so it completes while the owner is typing.
+ const delayedSummary=async route=>{await new Promise(resolve=>setTimeout(resolve,400));await route.continue()};
+ await p.route('**/api/enterprise/summary',delayedSummary);
  await go(p,'crm');
  await p.locator('#leadName').fill('DEMO customer Office A');await p.locator('#leadValue').fill('2500');
+ await p.locator('#deferredRefresh31').waitFor();
+ assert.equal(await p.locator('#leadName').inputValue(),'DEMO customer Office A');
+ assert.equal(await p.locator('#leadValue').inputValue(),'2500');
+ await p.unroute('**/api/enterprise/summary',delayedSummary);
  const leadSaved=p.waitForResponse(r=>r.url().endsWith('/api/enterprise/leads')&&r.request().method()==='POST');
  await p.locator('#leadForm button[type=submit]').click();assert.ok((await leadSaved).ok());
  const leadRow=p.getByRole('row').filter({hasText:'DEMO customer Office A'});
