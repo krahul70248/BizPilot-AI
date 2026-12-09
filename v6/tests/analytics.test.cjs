@@ -55,3 +55,11 @@ console.log('Founder note rotates by one-minute clock interval.');
  assert.equal(vm.runInContext('actual15().period',c),7);
  console.log('PASS: coalesced refresh, obsolete period rejection, latest snapshot');
 })().catch(error=>{console.error(error);process.exitCode=1});
+vm.runInContext(`
+const sameInstant=new Date('2026-12-09T15:30:00Z');
+if(briefingClock62(sameInstant,'en','Asia/Kolkata').greeting!=='Good evening')throw Error('India clock');
+if(briefingClock62(sameInstant,'en','America/New_York').greeting!=='Good morning')throw Error('US clock');
+if(briefingClock62(sameInstant,'hi','Asia/Kolkata').greeting!=='शुभ संध्या')throw Error('Hindi greeting');
+if(new Set(Array.from({length:18},(_,i)=>noteText18(i*60000))).size!==18)throw Error('Founder rotation');
+`,c);
+console.log('PASS: global local clock, Hindi greeting, founder rotation');
