@@ -10,6 +10,10 @@ Founder contact: [LinkedIn](https://www.linkedin.com/in/rahul-kumar-k70249/) · 
 
 Contact the founder and developer at [krahul70248@gmail.com](mailto:krahul70248@gmail.com). The [public help page](https://bizpilot-ai.krahul70248.workers.dev/help) explains login recovery, CSV downloads, payment readiness and privacy. The live authenticated dashboard help link was tested on Cloudflare release `043e190d`. Do not share passwords, payment secrets or customer records by email. The production help route is maintained in the hosted authentication wrapper; the versioned frontend links directly to it.
 
+## Workspace experience review
+
+Production release `480ca9d6` (9 December 2026): reviewed all 27 workspace navigation destinations in a signed-in desktop browser; all rendered without page-level horizontal overflow. Refined stale version labels, record prompts, scenario wording, founder note and owner-review language without changing saved records. Verified daily briefing and private action ideas on an empty workspace; Scenario Lab returned baseline 5,000, scenario 5,800 and difference 800 for 100 units at 200 sale price, 120 unit cost, 3,000 fixed costs and 10% volume increase. These inputs were transient simulation assumptions, not actual business transactions. This is a navigation and targeted functional smoke test, not comprehensive end-to-end verification of payment settlement, external integrations, security or all browsers.
+
 ## Production verification — 9 December 2026
 
 The hosted workspace displays BizPilot AI 28.0. The repository retains versioned implementation history below; the version number alone is not evidence of source-to-deployment parity.
