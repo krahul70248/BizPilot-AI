@@ -1,0 +1,32 @@
+name: BizPilot responsive browser tests
+on:
+  push:
+    paths:
+      - 'v6/frontend/**'
+      - 'v6/worker/**'
+      - 'v6/standalone/**'
+      - 'v6/tests/browser-responsive.mjs'
+      - '.github/workflows/browser-responsive.yml'
+  pull_request:
+    paths:
+      - 'v6/**'
+      - '.github/workflows/browser-responsive.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: v6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: node tests/browser-responsive.mjs
