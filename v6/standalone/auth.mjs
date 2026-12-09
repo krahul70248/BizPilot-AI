@@ -19,7 +19,14 @@ async function session(r,e){
  const v=read(r,'session');if(!v||!e.DB)return null;
  return e.DB.prepare('SELECT subject FROM bp_auth_sessions WHERE token_hash=? AND expires>?').bind(await hash(v),Date.now()).first();
 }
-async function provider(c,path,options){const r=await fetch(c.base+path,{...options,redirect:'error',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Identity provider rejected request');return r.json()}
+class AuthFailure extends Error{constructor(stage,status=0){super('Authentication stage failed');this.stage=stage;this.status=status;}}
+async function provider(c,path,options){
+ const stage=path==='/oauth/token'?'token_exchange':path==='/userinfo'?'userinfo':'signing_keys';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ try{const r=await fetch(c.base+path,{...options,redirect:'error',signal:controller.signal});if(!r.ok)throw new AuthFailure(stage,r.status);return await r.json()}
+ catch(error){if(error instanceof AuthFailure)throw error;throw new AuthFailure(stage)}
+ finally{clearTimeout(timer)}
+}
 // Restrict JWT algorithms and validate all authentication claims before accepting identity.
 const unpack=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function validateIdentity(c,e,token,nonce){
@@ -79,9 +86,9 @@ async function handler(r,e){
   if(!row)return respond('Login expired. Start again.',400);
   const consumed=await e.DB.prepare('DELETE FROM bp_auth_states WHERE state_hash=?').bind(k).run();if(consumed.meta.changes!==1)return respond('Login already used.',400);
   const tokens=await provider(c,'/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id:e.AUTH0_CLIENT_ID,client_secret:e.AUTH0_CLIENT_SECRET,redirect_uri:c.callback,code,code_verifier:row.verifier})});
-  if(typeof tokens.access_token!=='string')throw Error('Missing token');
-  const claims=await validateIdentity(c,e,tokens.id_token,await hash('nonce:'+row.verifier));
-  const user=await provider(c,'/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token}});if(user.sub!==claims.sub)throw Error('Identity mismatch');
+  if(typeof tokens.access_token!=='string')throw new AuthFailure('token_response');
+  let claims;try{claims=await validateIdentity(c,e,tokens.id_token,await hash('nonce:'+row.verifier))}catch(error){if(error instanceof AuthFailure)throw error;throw new AuthFailure('identity_validation')}
+  const user=await provider(c,'/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token}});if(user.sub!==claims.sub)throw new AuthFailure('subject_mismatch');
   if(user.email_verified!==true||typeof user.sub!=='string'||!user.sub||user.sub.length>255)return page(true,'Verify your email with the identity provider, then sign in again.',c.base);
   const token=random(),previous=read(r,'session');if(previous)await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE token_hash=?').bind(await hash(previous)).run();
   await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE expires<=?').bind(Date.now()).run();
@@ -103,4 +110,4 @@ async function handler(r,e){
  if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.set('Referrer-Policy','same-origin');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
  return response;
 }
-export default {async fetch(r,e){try{return await handler(r,e)}catch{return respond('Authentication service unavailable. Please try again.',503)}},scheduled:app.scheduled};
+export default {async fetch(r,e){try{return await handler(r,e)}catch(error){const stage=error instanceof AuthFailure?error.stage:'internal';const status=error instanceof AuthFailure?error.status:0;console.warn('BizPilot authentication failure',stage,status);return respond('Authentication service unavailable. Please try again. Reference: '+stage+(status?'-'+status:''),503)}},scheduled:app.scheduled};
