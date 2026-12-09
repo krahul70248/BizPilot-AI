@@ -219,3 +219,6 @@ assert.equal((await j('/api/dataset','PUT',{rows:[{date:today,product:'PRIVATE_Q
 globalThis.fetch=async(url,opt)=>{assert.ok(url.includes('generativelanguage.googleapis.com'));assert.ok(!opt.body.includes('PRIVATE_QA_NAME'));const req=JSON.parse(opt.body);assert.ok(req.systemInstruction.parts[0].text.includes('CEO, CFO, Marketing and Operations'));return Response.json({candidates:[{content:{parts:[{text:'CEO: Review margins. CFO: Evaluate recorded loss. Marketing: Review leads. Operations: Check cost.'}]}}]})};
 assert.equal((await j('/api/intelligence/boardroom','POST',{consent:true},'boardroom-qa')).provider,'Gemini');
 console.log('12.0 boardroom: mocked Gemini aggregate consent and customer/product-name exclusion passed.');
+const executive27=(await j('/api/intelligence')).executive;
+assert.equal(executive27.reviewedDecisions.find(d=>d.id===decision.id).change,0);
+assert.equal((await j('/api/intelligence','GET',undefined,'other')).executive.reviewedDecisions.length,0);

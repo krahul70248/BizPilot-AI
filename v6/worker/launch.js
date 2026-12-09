@@ -110,11 +110,21 @@ function intelligenceSnapshot(rows,cash,invoices,leads,today){
  {id:'leads',role:'Marketing',title:'Leads requiring follow-up',value:follow,unit:'count',coverage:leads.length,action:'Review open leads and prioritize overdue follow-ups.',basis:'Open lead follow-up date reached.'}];
  return {asOf:today,metrics,coverage:{sales:recent.length,cash:ledger.length,invoices:invoices.length,leads:leads.length},revenue:recent.reduce((n,r)=>n+r.units*r.price,0),grossProfit:recent.reduce((n,r)=>n+r.units*(r.price-r.cost),0)};
 }
+// Executive evidence: no inferred zero days, bank balances or causal impact.
+function executiveReview27(snapshot,rows,stock,decisions,today){
+ const items=Object.values(stock.items||{}),low=items.filter(i=>i.quantity<=i.threshold);
+ const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today);
+ const days=new Set(recent.map(r=>r.date)).size;
+ const risk=snapshot.metrics.filter(m=>m.coverage&&m.value>0).map(m=>({id:m.id,title:m.title,role:m.role,value:m.value,unit:m.unit,basis:m.basis,action:m.action,coverage:m.coverage}));
+ if(low.length)risk.push({id:'stock',title:'Stock at or below threshold',role:'Operations',value:low.length,unit:'count',basis:'Latest recorded physical counts and stock movements; verify counts before ordering.',action:'Review inventory and confirm replenishment needs.',coverage:items.length});
+ const reviewed=decisions.filter(d=>d.status==='Reviewed');
+ return {asOf:today,coverage:{...snapshot.coverage,stock:items.length,salesDays:days},risks:risk,openDecisions:decisions.filter(d=>d.status==='Approved').length,reviewedDecisions:reviewed.map(d=>({id:d.id,title:d.title,unit:d.unit,baseline:d.baseline,outcome:d.outcome,change:d.change,baselineCoverage:d.baselineCoverage,outcomeCoverage:d.outcomeCoverage,baselineAsOf:d.baselineAsOf,outcomeAsOf:d.outcomeAsOf})),notice:'Recorded signals only. Missing data is not proof of zero risk; comparisons do not establish causation.'};
+}
 async function intelligenceApi(path,method,request,env,scope,key,profile){
  const recordKey=scope+'intelligence_decisions.json',today=iso(new Date());
  const [rows,cash,invoices,leads,decisions]=await Promise.all([readRows(env,key),readJSON(env,scope+'cash.json',[]),readJSON(env,scope+'billing.json',[]),readJSON(env,scope+'leads.json',[]),readJSON(env,recordKey,[])]);
  const snapshot=intelligenceSnapshot(rows,cash,invoices,leads,today);
- if(path==='/api/intelligence'&&method==='GET')return json({snapshot,decisions,notice:'Observed changes are not proof that an action caused them. Missing records are not verified zeros.'});
+ if(path==='/api/intelligence'&&method==='GET'){const stock=await readJSON(env,scope+'actual_stock.json',{items:{}});return json({snapshot,decisions,executive:executiveReview27(snapshot,rows,stock,decisions,today),notice:'Observed changes are not proof that an action caused them. Missing records are not verified zeros.'});}
  if(path==='/api/intelligence/approve'&&method==='POST'){
   const b=await body(request),m=snapshot.metrics.find(x=>x.id===b.metricId);if(b.confirm!==true||!m||!m.coverage||m.value<=0)return fail('Approve an active recorded signal');
   if(decisions.some(d=>d.metricId===m.id&&d.status==='Approved'))return fail('An open decision already exists',409);if(decisions.length>=500)return fail('Decision limit reached');
