@@ -63,6 +63,13 @@ async function handler(r,e){
   const created=await e.DB.prepare('INSERT INTO bp_auth_states(state_hash,verifier,expires) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM bp_auth_states)<10000').bind(await hash(state),verifier,Date.now()+600000).run();if(created.meta.changes!==1)return respond('Try again later',429);
   const a=new URL(c.base+'/authorize');a.search=new URLSearchParams({response_type:'code',client_id:e.AUTH0_CLIENT_ID,redirect_uri:c.callback,scope:'openid email profile',state,code_challenge:await hash(verifier),nonce:await hash('nonce:'+verifier),code_challenge_method:'S256',prompt:'login'});
   if(mode==='google')a.searchParams.set('connection','google-oauth2');if(mode==='signup')a.searchParams.set('screen_hint','signup');
+  // Browser form navigation gets a same-origin handoff document, avoiding
+  // form-action restrictions on cross-origin redirect chains. The provider
+  // URL is assembled exclusively from validated configuration and parameters.
+  if((r.headers.get('Accept')||'').includes('text/html')){
+   const target=a.href.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+   return respond('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url='+target+'"><title>Connecting to secure sign-in</title><link rel="stylesheet" href="/welcome.css"><body class="welcome-page"><main class="welcome-main"><h1>Connecting to secure sign-in…</h1><p>If you are not redirected, <a href="'+target+'">continue to sign in</a>.</p></main></body></html>',200,{'Content-Type':'text/html; charset=utf-8','Set-Cookie':cookie('state',state,600)});
+  }
   return redirect(a.href,[cookie('state',state,600)]);
  }
  if(p==='/auth/callback'){
