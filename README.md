@@ -16,7 +16,7 @@ Production release `480ca9d6` (9 December 2026): reviewed all 27 workspace navig
 
 ## Workspace navigation update
 
-Production release `1be5a0b8`: highlighted Payment setup and moved Sign out to the header with accessible icons. The payment shortcut, signed-in placement, theme toggle, and non-overlap with the floating assistant were verified in the live desktop workspace. Merchant settlement remains unverified.
+Production release `fc7fa9b7`: Payment setup stays in Commerce & payments, and icon-labeled Sign out is in the footer, separate from the floating assistant. Reverified all 27 navigation destinations, desktop layout, daily briefing and private action ideas. Google Search Console live URL test reports the homepage is available to Google and can be indexed; indexed inspection still reports not on Google. Stripe platform credentials and accounting app registration remain required; live settlement and sync have not been demonstrated.
 
 ## Latest reliability release
 
