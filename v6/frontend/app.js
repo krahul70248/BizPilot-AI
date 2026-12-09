@@ -836,9 +836,9 @@ function digitalCatalogCSV30(snapshot){
 }
 const render30=render;
 render=function(){render30();if(view!=='overview')return;const anchor=$('.digital-roadmap29'),snapshot=actual15(),items=digitalCatalog30(snapshot);if(!anchor)return;
- anchor.insertAdjacentHTML('beforeend','<section class="digital-export30"><h3>Prepare your online product catalog</h3><p class="muted">'+(snapshot?items.length+' products with recorded physical stock.':'Load your saved inventory first.')+' Export only product names, recorded quantities and last observed sale prices where available. No customer details, costs or credentials are included. Review current prices and marketplace requirements before publishing.</p><button class="outline" id="digitalCatalog30" '+(items.length?'':'disabled')+'>Download catalog CSV</button></section>');
+ anchor.insertAdjacentHTML('beforeend','<section class="digital-export30"><h3>Prepare your online product catalog</h3><p class="muted">'+(items.length?items.length+' products with recorded physical stock.':'No recorded physical stock yet. Download an empty CSV template or add actual stock first.')+' Export only product names, recorded quantities and last observed sale prices where available. No customer details, costs or credentials are included. Review current prices and marketplace requirements before publishing.</p><button class="outline" id="digitalCatalog30">'+(items.length?'Download catalog CSV':'Download catalog CSV template')+'</button></section>');
 };
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id!=='digitalCatalog30')return;const snapshot=actual15();if(!snapshot||!digitalCatalog30(snapshot).length)return;download('bizpilot-online-catalog.csv',digitalCatalogCSV30(snapshot))});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id!=='digitalCatalog30')return;const snapshot=actual15();const hasItems=digitalCatalog30(snapshot).length>0;download(hasItems?'bizpilot-online-catalog.csv':'bizpilot-catalog-template.csv',digitalCatalogCSV30(snapshot))});
 
 // Background reads must not replace a form while the owner is entering unsaved data.
 const dirtyForms31=new WeakSet();
