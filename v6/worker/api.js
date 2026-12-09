@@ -22,7 +22,7 @@ async function razor(env,path,method='GET',data){
   return r.json();
 }
 function cleanCash(b){
- const title=typeof b.title==='string'?b.title.trim():'',amount=Number(b.amount);
+ const title=typeof b.title==='string'?b.title.trim():'',amount=b.amount;
  if(!title||title.length>120||!['in','out'].includes(b.kind)||!Number.isFinite(amount)||amount<0.01||amount>1e9||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isFinite(Date.parse(b.date))||iso(new Date(b.date))!==b.date)throw Error('Enter a valid description, amount, type and date');
  return {id:crypto.randomUUID(),title,kind:b.kind,category:['Sales','Supplier','Rent','Payroll','Utilities','Marketing','Tax','Other'].includes(b.category)?b.category:'Other',amount:Math.round(amount*100)/100,date:b.date};
 }
