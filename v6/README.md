@@ -316,3 +316,8 @@ A separate Auth0 Universal Login Worker supports Google and email/password signu
 - Local synthetic load suite: 24 isolated tenants, 24,000 rows, 288 reads, concurrent-write conflict checks.
 - Explicit pre-commit storage capacity guard; existing records survive rejected oversized imports.
 - Production throughput and third-party certification are not claimed.
+
+### Version 27.2
+
+- Atomic chunked storage up to 4.5 MB per logical record; 14,000-row local test, concurrent revision protection, Unicode round trip and no-loss oversized rejection. Not enterprise-scale production throughput. After chunked records are written, rollback requires chunk-aware code or verified migration.
+- Fixed favicon and static HEAD responses. Full local test suite passed. External login, merchant settlement and independent audit remain release gates.
