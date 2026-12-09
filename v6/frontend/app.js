@@ -58,7 +58,7 @@ render = function() {
 };
 const oldAsk = ask;
 ask = async function(q) {
-  if (!serverReady || !cloudMode || source==='demo' || greetingQuestion(q)) return oldAsk(q);
+  if (!serverReady || !cloudMode || source==='demo' || !rows.length || greetingQuestion(q)) return oldAsk(q);
   if (!q.trim() || busy) return;
   busy = true;
   const pending={role:'bot',text:'Gemini is analyzing the business metrics…'};
@@ -173,7 +173,7 @@ document.addEventListener('submit',async e=>{
   if(id==='cashForm'){const r=await api('cash',{method:'POST',body:JSON.stringify({title:$('#cashTitle').value,kind:$('#cashKind').value,category:$('#cashCategory').value,amount:Number($('#cashAmount').value),date:$('#cashDate').value})});cashEntries.push(r.entry);render();target().textContent='Cash movement recorded.'}
   if(id==='paymentForm'){const r=await api('payments',{method:'POST',body:JSON.stringify({description:$('#paymentNote').value,amount:Number($('#paymentAmount').value)})});paymentLinks.push(r.link);render();target().textContent='Test link created. Open checkout to test.'}
   if(id==='marketingForm'){if($('#marketingConsent').checked){target().textContent='Generating with Gemini…';const result=await api('marketing',{method:'POST',body:JSON.stringify({consent:true,product:$('#marketingProduct').value,audience:$('#marketingAudience').value,offer:$('#marketingOffer').value,channel:$('#marketingChannel').value,language:$('#marketingLanguage').value})});if(target())target().textContent='Gemini draft · review before publishing\n\n'+result.draft;return}const p=$('#marketingProduct').value,a=$('#marketingAudience').value,o=$('#marketingOffer').value,ch=$('#marketingChannel').value;target().textContent='Template draft · not AI\n\n'+(ch==='Email'?'Subject: Discover '+p+'\\n\\n':ch==='Instagram'?'✨ ': '')+'For '+a+': discover '+p+'! '+o+'. Contact '+businessName+' to learn more.\\n\\nReview offer terms before publishing.'}
-  if(id==='copilotForm'){if(copilotBusy)return;const q=$('#copilotQuestion').value;if(!q.trim())return;copilotBusy=true;target().textContent='Thinking…';let msg=answer(q);if($('#copilotConsent').checked&&source!=='demo'&&!greetingQuestion(q)){try{if(!geminiReady)throw Error('Gemini not configured');const r=await api('assistant',{method:'POST',body:JSON.stringify({question:q,share_aggregates:true,lead,safety,rows})});msg='Gemini: '+r.answer}catch(err){msg='Gemini unavailable · Local insights: '+msg}}target().textContent=msg;$('#copilotQuestion').value=''}
+  if(id==='copilotForm'){if(copilotBusy)return;const q=$('#copilotQuestion').value;if(!q.trim())return;copilotBusy=true;target().textContent='Thinking…';let msg=answer(q);if($('#copilotConsent').checked&&source!=='demo'&&rows.length&&!greetingQuestion(q)){try{if(!geminiReady)throw Error('Gemini not configured');const r=await api('assistant',{method:'POST',body:JSON.stringify({question:q,share_aggregates:true,lead,safety,rows})});msg='Gemini: '+r.answer}catch(err){msg='Gemini unavailable · Local insights: '+msg}}target().textContent=msg;$('#copilotQuestion').value=''}
  }catch(err){if(target())target().textContent=err.message}finally{if(btn)btn.disabled=false;if(id==='copilotForm')copilotBusy=false}
 });
 if(typeof fetch==='function')api('health').then(r=>{paymentConfigured=r.payment_test_configured;loadOperations()}).catch(()=>{});
