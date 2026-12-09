@@ -6,7 +6,7 @@ const DB=localDatabase(),env={DB,BUCKET:{get:async()=>null},OAUTH_VAULT_KEY:'ab'
 const call=(path,method='GET',data,owner='oauth-qa',e=env)=>w.fetch(new Request('https://test.invalid/api/'+path,{method,headers:{'oai-authenticated-user-id':owner,'Content-Type':'application/json',Origin:'https://test.invalid'},body:data===undefined?undefined:JSON.stringify(data)}),e);
 const j=async(...a)=>{const r=await call(...a);assert.equal(r.status,200,await r.clone().text());return r.json()};
 let exchange=0,refresh=0,ref='',amount=10000,wrong=false;
-globalThis.fetch=async(url,opts)=>{assert.equal(opts.redirect,'error');
+globalThis.fetch=async(url,opts)=>{assert.equal(opts.redirect,'manual');
  if(url.includes('/oauth/v2/token')||url.includes('/tokens/bearer')){const p=new URLSearchParams(opts.body);if(p.get('grant_type')==='authorization_code')exchange++;else{refresh++;assert.ok(p.get('refresh_token').startsWith('synthetic-refresh'))}return Response.json({access_token:'synthetic-access-token',refresh_token:'synthetic-refresh-token-'+(exchange+refresh)})}
  if(url.includes('zohoapis.in'))return Response.json({code:0,invoices:[{invoice_id:'z',date,due_date:date,total:100,balance:10,currency_code:'INR'}]});
  if(url.includes('sandbox-quickbooks'))return Response.json({QueryResponse:{Invoice:[{Id:'q',TxnDate:date,DueDate:date,TotalAmt:100,Balance:10,CurrencyRef:{value:'USD'}}]}});

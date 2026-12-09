@@ -6,7 +6,7 @@ const DB=localDatabase(),env={DB,BUCKET:{get:async()=>null}},date=new Date().toI
 const call=(path,method='GET',data,owner='provider-qa',headers={})=>w.fetch(new Request('https://test.invalid/api/'+path,{method,headers:{'oai-authenticated-user-id':owner,'Content-Type':'application/json',Origin:'https://test.invalid',...headers},body:data===undefined?undefined:JSON.stringify(data)}),env);
 const j=async(...a)=>{const r=await call(...a);assert.equal(r.status,200,JSON.stringify(await r.clone().json()));return r.json()};
 let calls=0,payment,paid=false,mismatch=false;
-globalThis.fetch=async(url,opts)=>{calls++;assert.equal(opts.redirect,'error');
+globalThis.fetch=async(url,opts)=>{calls++;assert.equal(opts.redirect,'manual');
  if(url.startsWith('https://www.zohoapis.in/')){assert.equal(opts.headers.Authorization,'Zoho-oauthtoken synthetic-token-12345');return Response.json({code:0,invoices:[{invoice_id:'qa-z',date,due_date:date,total:100,balance:70,currency_code:'INR',customer_name:'do not keep'}],page_context:{has_more_page:true}})}
  if(url.startsWith('https://sandbox-quickbooks.api.intuit.com/')){assert.equal(opts.headers.Authorization,'Bearer synthetic-token-12345');return Response.json({QueryResponse:{Invoice:[{Id:'qa-q',TxnDate:date,DueDate:date,TotalAmt:200,Balance:50,CurrencyRef:{value:'USD'},CustomerRef:{name:'do not keep'}}]}})}
  if(url==='https://api.razorpay.com/v1/payment_links'&&opts.method==='POST'){const b=JSON.parse(opts.body);payment={id:'plink_QA123',amount:b.amount,currency:'INR',reference_id:b.reference_id,short_url:'https://rzp.io/i/qa123',status:'created',amount_paid:0};return Response.json(payment)}

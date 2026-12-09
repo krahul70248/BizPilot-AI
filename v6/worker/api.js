@@ -17,7 +17,7 @@ function profileFields(b){return {industry:industries.includes(b.industry)?b.ind
 function paymentReady(env){return /^rzp_test_/.test(env.RAZORPAY_KEY_ID||'')&&!!env.RAZORPAY_KEY_SECRET}
 async function razor(env,path,method='GET',data){
   if(!paymentReady(env))throw Error('Razorpay test credentials are not configured');
-  const r=await fetch('https://api.razorpay.com/v1/'+path,{method,headers:{Authorization:'Basic '+btoa(env.RAZORPAY_KEY_ID+':'+env.RAZORPAY_KEY_SECRET),'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{}),signal:AbortSignal.timeout(15000)});
+  const r=await fetch('https://api.razorpay.com/v1/'+path,{method,headers:{Authorization:'Basic '+btoa(env.RAZORPAY_KEY_ID+':'+env.RAZORPAY_KEY_SECRET),'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{}),redirect:'manual',signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error('Payment provider request failed ('+r.status+')');
   return r.json();
 }
@@ -50,7 +50,7 @@ async function generate(env,payload){
   if(env.DB&&env.AI_OWNER){const result=await env.DB.prepare("INSERT INTO security_events(id,owner,business,action) SELECT ?,?,'global','ai_request' WHERE (SELECT COUNT(*) FROM security_events WHERE owner=? AND action='ai_request' AND created_at >= datetime('now','-1 hour')) < 12 AND (SELECT COUNT(*) FROM security_events WHERE action='ai_request' AND created_at >= datetime('now','-1 hour')) < 100").bind(crypto.randomUUID(),env.AI_OWNER,env.AI_OWNER).run();if(result.meta.changes!==1)throw Error('AI request limit reached; try again later')}
   const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';
   if(!/^[\w.-]+$/.test(model))throw Error('Invalid model');
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify(payload),redirect:'manual',signal:AbortSignal.timeout(25000)});
   if(!r.ok)throw Error('Provider request failed ('+r.status+')');const x=await r.json();const answer=x.candidates?.[0]?.content?.parts?.filter(p=>p.text&&!p.thought).map(p=>p.text).join('\n');if(!answer)throw Error('No Gemini response');return answer;
 }
 async function gemini(env,question,a){

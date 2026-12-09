@@ -16,7 +16,7 @@ async function finishOperation(env,prefix,business,id,status,result){
  await env.DB.prepare('UPDATE integration_operations SET status=?,result=? WHERE owner=? AND business=? AND request_id=?').bind(status,JSON.stringify(result),prefix,business,id).run();
 }
 async function privateFingerprint(secret,data){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const h=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(data));return Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('')}
-async function providerJson(url,options){const r=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Provider rejected request ('+r.status+')');return r.json()}
+async function providerJson(url,options){const r=await fetch(url,{...options,redirect:'manual',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Provider rejected request ('+r.status+')');return r.json()}
 async function liveRazor(env,path,method='GET',data){return providerJson('https://api.razorpay.com/v1/'+path,{method,headers:{Authorization:'Basic '+btoa(env.RAZORPAY_LIVE_KEY_ID+':'+env.RAZORPAY_LIVE_KEY_SECRET),'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})})}
 function safePayUrl(value){const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname==='rzp.io'||u.hostname.endsWith('.rzp.io')||u.hostname==='razorpay.com'||u.hostname.endsWith('.razorpay.com'))}
 async function integrationApi(path,method,request,env,prefix,business,scope){
