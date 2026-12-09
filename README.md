@@ -14,6 +14,10 @@ Contact the founder and developer at [krahul70248@gmail.com](mailto:krahul70248@
 
 Production release `480ca9d6` (9 December 2026): reviewed all 27 workspace navigation destinations in a signed-in desktop browser; all rendered without page-level horizontal overflow. Refined stale version labels, record prompts, scenario wording, founder note and owner-review language without changing saved records. Verified daily briefing and private action ideas on an empty workspace; Scenario Lab returned baseline 5,000, scenario 5,800 and difference 800 for 100 units at 200 sale price, 120 unit cost, 3,000 fixed costs and 10% volume increase. These inputs were transient simulation assumptions, not actual business transactions. This is a navigation and targeted functional smoke test, not comprehensive end-to-end verification of payment settlement, external integrations, security or all browsers.
 
+## Latest reliability release
+
+Release `48acf8e7` fixes empty-record AI fallback and separates sign-out from the floating assistant. [Verification report](v6/docs/production-verification-2026-12-09.md) records the five passing CI workflows, new regression checks, a local million-record scale/recovery benchmark, and the external gates still requiring real provider access or independent review.
+
 ## Production verification — 9 December 2026
 
 The hosted workspace displays BizPilot AI 28.0. The repository retains versioned implementation history below; the version number alone is not evidence of source-to-deployment parity.
