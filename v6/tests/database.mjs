@@ -222,3 +222,12 @@ console.log('12.0 boardroom: mocked Gemini aggregate consent and customer/produc
 const executive27=(await j('/api/intelligence')).executive;
 assert.equal(executive27.reviewedDecisions.find(d=>d.id===decision.id).change,0);
 assert.equal((await j('/api/intelligence','GET',undefined,'other')).executive.reviewedDecisions.length,0);
+const impactLocal27=await j('/api/impact/plan','POST',{local:true});
+assert.equal(impactLocal27.provider,'Local rules');assert.ok(impactLocal27.actions.length);
+const emptyIdeas27=await j('/api/impact/plan','POST',{local:true},'other');
+assert.equal(emptyIdeas27.provider,'Local rules');assert.equal(emptyIdeas27.actions[0].title,'Record your first operating day');
+globalThis.fetch=async()=>Response.json({candidates:[{content:{parts:[{text:'invalid JSON'}]}}]});
+const fallback27=await j('/api/impact/plan','POST',{consent:true});
+assert.equal(fallback27.provider,'Local rules');assert.ok(fallback27.actions.length);assert.match(fallback27.notice,/Gemini/);
+assert.equal((await j('/api/launch','GET',undefined,'other')).metrics.revenue30,null);
+console.log('27.1: empty workspace guidance, private ideas, malformed Gemini response fallback, missing sales display passed.');

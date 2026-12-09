@@ -302,3 +302,11 @@ A separate Auth0 Universal Login Worker supports Google and email/password signu
 - Independent sign-in source hardened and regression-tested, including request size limits and throttling.
 - Live merchant settlement and independent hosting require external provider setup; no live funds moved.
 - Automated security regression tests are not independent certification.
+
+
+### Version 27.1
+
+- Generate Action Ideas supports empty workspace setup, consent-based Gemini and explicitly labelled private fallback.
+- Drafts scoped to current workspace; local suggestions can link recorded metrics to tasks.
+- Missing 30-day sales and gross profit now display as unavailable.
+- Regression tests for invalid model responses and empty-workspace guidance passed.

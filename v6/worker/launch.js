@@ -2,7 +2,7 @@
 const launchSignals=['Overdue invoices','Negative cash movement','Below-cost sales','Open actions'];
 function launchMetrics(rows,cash,invoices,tasks,today){
  const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today);
- return {salesRows:rows.length,revenue30:recent.reduce((s,r)=>s+r.units*r.price,0),grossProfit30:recent.reduce((s,r)=>s+r.units*(r.price-r.cost),0),signals:{
+ return {salesRows:rows.length,revenue30:recent.length?recent.reduce((s,r)=>s+r.units*r.price,0):null,grossProfit30:recent.length?recent.reduce((s,r)=>s+r.units*(r.price-r.cost),0):null,signals:{
  'Overdue invoices':invoices.filter(i=>outstandingInvoice(i)&&i.due<today).length,
  'Negative cash movement':Math.max(0,-cash.filter(e=>e.date>=day(today,-29)&&e.date<=today).reduce((s,e)=>s+(e.kind==='in'?e.amount:-e.amount),0)),
  'Below-cost sales':recent.filter(r=>r.price<r.cost).length,
