@@ -10,6 +10,14 @@ function realSnapshot(rows,stock,asOf,period=30){
  return {asOf,from,period,recordedDays:days.size,lines:recent.length,orders:orders.size,revenue:recent.length?recent.reduce((a,r)=>a+r.units*r.price,0):null,grossProfit:recent.length?recent.reduce((a,r)=>a+r.units*(r.price-r.cost),0):null,days:Array.from({length:period},(_,i)=>days.get(day(from,i))||{date:day(from,i),revenue:null,grossProfit:null,lines:0}),products:[...products.values()].sort((a,b)=>b.grossProfit-a.grossProfit),baskets,transactions:recent.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,100).map(r=>({date:r.date,orderId:r.order_id,product:r.product,units:r.units,price:r.price,cost:r.cost,revenue:r.units*r.price,grossProfit:r.units*(r.price-r.cost)})),inventory,alerts,movements:stock.movements.slice(-50).reverse(),trackedCount:inventory.length};
 }
 function realStockQuantity(v){if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>1e7)throw Error('Enter a valid measured stock quantity');return v}
+// Work in decimal digits for stock movements (kg, litres, metres, etc.).
+// Native binary subtraction can leave 0.19999999999999998 after 0.3 - 0.1.
+function stockArithmetic(a,b,subtract=false){
+ const parts=n=>{const [m,e='0']=String(n).split('e'),[whole,fraction='']=m.split('.');return {digits:BigInt(whole+fraction),scale:fraction.length-Number(e)}};
+ const x=parts(a),y=parts(b),scale=Math.max(x.scale,y.scale,0);
+ const left=x.digits*10n**BigInt(scale-x.scale),right=y.digits*10n**BigInt(scale-y.scale);
+ return Number(String(subtract?left-right:left+right)+'e-'+scale);
+}
 async function realApi(path,method,request,env,scope,key){
  const stockKey=scope+'actual_stock.json',asOf=iso(new Date()),stock=await readJSON(env,stockKey,{items:{},movements:[]}),rows=await readRows(env,key);
  if(path==='/api/real/snapshot'&&method==='GET'){const period=Number(new URL(request.url).searchParams.get("days")||30);if(![7,30,90].includes(period))return fail("Choose 7, 30 or 90 days");const snapshot=realSnapshot(rows,stock,asOf,period);const invoices=await readJSON(env,scope+'billing.json',[]);const due=invoices.filter(i=>outstandingInvoice(i)&&i.due<asOf);if(due.length)snapshot.alerts.push({id:'overdue',title:due.length+' overdue invoices',detail:'Review actual unpaid invoices',quantity:due.length});return json(snapshot)}
@@ -19,8 +27,8 @@ async function realApi(path,method,request,env,scope,key){
   if(b.requestId!==undefined&&!validRequestId(b.requestId))return fail('Invalid movement request ID');if(b.requestId&&stock.movements.some(m=>m.requestId===b.requestId))return fail('Movement already saved; refresh rather than resubmit',409);
   const old=stock.items[id];if(type!=='count'&&!old)return fail('Record an opening physical count first');if(type==='receipt'&&quantity<=0)return fail('Receipt must be positive');
   if(!old&&Object.keys(stock.items).length>=300||stock.movements.length>=10000)return fail('Stock journal limit reached');
-  const next=type==='receipt'?realStockQuantity(old.quantity+quantity):quantity;
-  const item={product,quantity:next,threshold,updatedAt:new Date().toISOString()};stock.items[id]=item;stock.movements.push({id:crypto.randomUUID(),product,type,change:next-(old?.quantity||0),balance:next,at:item.updatedAt,note:shortText(b.note,160),...(b.requestId?{requestId:b.requestId}:{})});
+  const next=type==='receipt'?realStockQuantity(stockArithmetic(old.quantity,quantity)):quantity;
+  const item={product,quantity:next,threshold,updatedAt:new Date().toISOString()};stock.items[id]=item;stock.movements.push({id:crypto.randomUUID(),product,type,change:stockArithmetic(next,old?.quantity||0,true),balance:next,at:item.updatedAt,note:shortText(b.note,160),...(b.requestId?{requestId:b.requestId}:{})});
   await env.BUCKET.put(stockKey,JSON.stringify(stock));return json({item})
  }
  if(path==='/api/real/order'&&method==='POST'){
@@ -28,7 +36,7 @@ async function realApi(path,method,request,env,scope,key){
   const orderId='order-'+b.requestId;if(rows.some(r=>r.order_id===orderId))return fail('Order already saved; refresh rather than resubmit',409);
   const added=[],seen=new Set();
   for(const line of b.lines){const product=shortText(line.product,120),id=JSON.stringify(product),units=realStockQuantity(line.units),service=line.service===true;if(!units||seen.has(id))return fail('Use positive quantity and one line per product');seen.add(id);
-   let balance=0;if(!service){const p=stock.items[id];if(!p)return fail('Record physical stock for '+product+' before selling');if(p.quantity<units)return fail('Insufficient recorded stock for '+product,409);balance=Math.max(0,p.quantity-units);p.quantity=balance;p.updatedAt=new Date().toISOString();stock.movements.push({id:crypto.randomUUID(),product,type:'sale',change:-units,balance,at:p.updatedAt,orderId,note:'Recorded order'})}
+   let balance=0;if(!service){const p=stock.items[id];if(!p)return fail('Record physical stock for '+product+' before selling');if(p.quantity<units)return fail('Insufficient recorded stock for '+product,409);balance=stockArithmetic(p.quantity,units,true);p.quantity=balance;p.updatedAt=new Date().toISOString();stock.movements.push({id:crypto.randomUUID(),product,type:'sale',change:-units,balance,at:p.updatedAt,orderId,note:'Recorded order'})}
    added.push({date:b.date,product,units,price:line.price,cost:line.cost,stock:balance,order_id:orderId,service,customer_id:b.customer_id||''});
   }
   if(stock.movements.length>10000)return fail('Stock journal limit reached');
