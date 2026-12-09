@@ -457,6 +457,19 @@ function industryCatalog(industry){
  return (names[industry]||names.Other).map((name,i)=>[name,500+i*250,220+i*100,40+i*20,3+i]);
 }
 function greeting62(hour=new Date().getHours(),language=uiLanguage){return language==='hi'?(hour<12?'सुप्रभात':hour<17?'नमस्कार':'शुभ संध्या'):(hour<12?'Good morning':hour<17?'Good afternoon':'Good evening')}
+// Local clock uses the visitor's browser timezone, not the server's UTC clock.
+function briefingClock62(now=new Date(),language=uiLanguage,timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone){
+ const locale=language==='hi'?'hi-IN':'en';
+ const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',hourCycle:'h23'}).format(now));
+ const date=new Intl.DateTimeFormat(locale,{timeZone,weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(now);
+ const time=new Intl.DateTimeFormat(locale,{timeZone,hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(now);
+ return {greeting:greeting62(hour,language),label:date+' · '+time,iso:now.toISOString()};
+}
+function refreshBriefingClock62(){
+ const clock=$('#briefLocalClock62'),greeting=$('#briefGreeting62');if(!clock||!greeting)return;
+ const local=briefingClock62();clock.textContent=local.label;clock.setAttribute('datetime',local.iso);
+ greeting.textContent=local.greeting+', '+(currentProfile().name||businessName)+'!';
+}
 function greetingQuestion(q){return /^(?:hi|hello+|hey|hii+|namaste|namaskar|नमस्ते|नमस्कार|good (?:morning|afternoon|evening))[!.,\s]*$/i.test(q.trim())}
 const answer61=answer;
 answer=function(q){
@@ -475,7 +488,7 @@ render=function(){
  if(source==='demo'&&industry!==demoIndustry62){rows=demo(industry);A=analyze();chat=[];demoIndustry62=industry}
  render61();
  if(view==='overview'||view==='analytics'){
-  const d=currentAdaptive();const brief='<section class="card morning-card"><div><div class="eyebrow">DAILY AI BRIEFING</div><h2>'+esc(greeting62())+', '+esc(profile.name||businessName)+'!</h2><p class="muted">'+esc(industry)+' · Your local time · '+(d?.recordedDays?d.recordedDays+' recorded operational days':'No recorded operational days yet')+'</p></div><button class="primary" id="brief62">View today’s briefing</button><button class="outline" id="briefAI62">Ask Gemini for briefing</button><pre id="briefOutput62" class="draft-output" aria-live="polite" hidden></pre><small>Uses saved business data only. Gemini is optional; local insights work without it.</small></section>';
+  const d=currentAdaptive(),local=briefingClock62();const brief='<section class="card morning-card"><div><div class="eyebrow">DAILY AI BRIEFING</div><h2 id="briefGreeting62">'+esc(local.greeting)+', '+esc(profile.name||businessName)+'!</h2><p class="brief-clock62"><time id="briefLocalClock62" datetime="'+esc(local.iso)+'">'+esc(local.label)+'</time> · '+(uiLanguage==='hi'?'स्थानीय समय':'Local time')+'</p><p class="muted">'+esc(industry)+' · '+(d?.recordedDays?d.recordedDays+' recorded operational days':'No recorded operational days yet')+'</p></div><button class="primary" id="brief62">View today’s briefing</button><button class="outline" id="briefAI62">Ask Gemini for briefing</button><pre id="briefOutput62" class="draft-output" aria-live="polite" hidden></pre><small>Uses saved business data only. Gemini is optional; local insights work without it.</small></section>';
   if(view==='analytics'&&$('#morningAI')?.closest)$('#morningAI').closest('section')?.remove();$('#page').insertAdjacentHTML('afterbegin',brief);
  }
  if(view==='assistant'&&$('#chat')&&!chat.length)$('#chat').innerHTML='<div class="bubble">'+esc(answer('hello'))+'</div>';
@@ -725,10 +738,31 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 
 // On-demand provider accounts: scoped, ephemeral credentials and separate accounting evidence.
 let provider18=null,providerFor18='',providerBusy18=false,providerError18='',quotePaused18=false,pausedText18='';
-function noteText18(){const n=Math.floor(Date.now()/60000),tails=['Start with one useful action.','Keep the evidence visible.','Review what changed tomorrow.','Make the result measurable.','Choose consistency over shortcuts.','Ask what your customers need.','Learn from the record.'];return quotes17[n%quotes17.length]+' '+tails[Math.floor(n/quotes17.length)%tails.length]}
-dailyNote17=function(){return '<section class="card daily-note17"><div><div class="eyebrow">FOUNDER’S NOTE</div><p id="noteText18" aria-live="polite">'+esc(quotePaused18?pausedText18:noteText18())+'</p><div class="note-founder25"><span class="founder-avatar">RK</span><div><strong>Rahul Kumar</strong><small>Founder &amp; Developer · BizPilot AI · refreshes every minute</small></div></div></div><button class="outline" id="pauseNote18" aria-pressed="'+quotePaused18+'">'+(quotePaused18?'Resume':'Pause')+'</button></section>'};
+const founderPrinciples18=[
+ 'Revenue is a result. Trust is the asset that makes customers return.',
+ 'The best leaders turn uncertainty into a small, measurable experiment.',
+ 'Protect cash flow before chasing growth; a profitable sale is not always cash in hand.',
+ 'Build systems that make the right decision easier for every person on your team.',
+ 'A dashboard earns its place when its insights change an actual business outcome.',
+ 'Listen to the customer before you optimize the product.',
+ 'Never confuse a forecast with a fact. Make assumptions visible and measure the result.',
+ 'Strategic focus means saying no to good ideas so the best ones can succeed.',
+ 'Make every process simpler for the person who must do it tomorrow.',
+ 'Grow with discipline: measure value created, not just activity completed.',
+ 'Use intelligence to discover the opportunity, judgment to choose, and evidence to learn.',
+ 'The strongest business compounds small improvements while protecting its people and customers.',
+ 'A trustworthy decision begins with honest numbers, including what you do not yet know.',
+ 'Build for repeatability. A great result should become a reliable process.',
+ 'Technology should give entrepreneurs time back to build relationships and create value.',
+ 'When a plan fails, record what happened and turn it into a better next decision.',
+ 'The future belongs to businesses that learn faster without compromising trust.',
+ 'One approved action, one measurable outcome: that is how ambition becomes progress.'
+];
+function noteText18(now=Date.now()){const n=Math.floor(now/60000);return founderPrinciples18[((n%founderPrinciples18.length)+founderPrinciples18.length)%founderPrinciples18.length]}
+
+dailyNote17=function(){return '<section class="card daily-note17"><div><div class="eyebrow">FOUNDER’S PERSPECTIVE · LEADERSHIP &amp; GROWTH</div><p id="noteText18" aria-live="polite">'+esc(quotePaused18?pausedText18:noteText18())+'</p><div class="note-founder25"><span class="founder-avatar">RK</span><div><strong>Rahul Kumar</strong><small>Founder &amp; Developer · BizPilot AI · refreshes every minute</small></div></div></div><button class="outline" id="pauseNote18" aria-pressed="'+quotePaused18+'">'+(quotePaused18?'Resume':'Pause')+'</button></section>'};
 function refreshQuote18(){if(quotePaused18||document.visibilityState!=='visible')return;const el=$('#noteText18');if(el&&el.textContent!==noteText18()){el.textContent=noteText18();el.classList.remove('note-swap18');void el.offsetWidth;requestAnimationFrame(()=>{if(el.isConnected)el.classList.add('note-swap18')})}}
-if(typeof window!=='undefined'&&typeof requestAnimationFrame==='function'){const scheduleNote18=()=>{refreshQuote18();setTimeout(scheduleNote18,60000-Date.now()%60000+25)};scheduleNote18();document.addEventListener('visibilitychange',refreshQuote18);}
+if(typeof window!=='undefined'&&typeof requestAnimationFrame==='function'){const scheduleNote18=()=>{refreshQuote18();refreshBriefingClock62();setTimeout(scheduleNote18,60000-Date.now()%60000+25)};scheduleNote18();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshQuote18();refreshBriefingClock62()}});}
 async function loadProviders18(){if(!serverReady||providerBusy18)return;const id=businessId;providerBusy18=true;try{const [a,t]=await Promise.all([api('providers/accounting'),api('providers/tally')]);if(id!==businessId)return;provider18={...a,tally:t};providerFor18=id;providerError18=''}catch(e){providerError18=e.message}finally{providerBusy18=false;if(view==='integrations'&&id===businessId&&!document.activeElement?.closest?.('form'))render()}}
 function sourceSnapshot18(s){const r=s.records||[];return '<div class="card provider-snapshot18"><div class="sub"><b>'+esc(s.provider)+'</b><span class="tag">'+esc(s.mode)+'</span></div><p>'+r.length+' records · '+esc(s.fetchedAt)+' '+(s.more?'· First page only; more records may exist.':'')+'</p>'+(r.length?'<details><summary>Review accounting records</summary><div class="tablewrap"><table><thead><tr><th>Reference</th><th>Date</th><th>Amount</th><th>Outstanding / type</th></tr></thead><tbody>'+r.map(x=>'<tr><td>'+esc(x.id)+'</td><td>'+esc(x.date)+'</td><td>'+esc(x.currency+' '+(x.total??x.amount))+'</td><td>'+esc(x.balance??x.type)+'</td></tr>').join('')+'</tbody></table></div></details>':'<p>No records in the returned page.</p>')+'</div>'}
 function providerPanel18(){const d=providerFor18===businessId?provider18:null;return '<section class="card provider18"><h2>Connect accounting accounts</h2><p>Read-only invoice retrieval from Zoho Books or QuickBooks Online using your own short-lived access token. Credentials are used for this request only. Imported accounting evidence stays separate from sales and inventory, including sandbox records.</p><form id="acctConnect18" class="scenario-grid"><label>Provider<select class="field" id="acctProvider18"><option>Zoho Books</option><option>QuickBooks Online</option></select></label><label>Organization / realm ID<input class="field" id="acctId18" required pattern="[0-9]+" maxlength="32"></label><label>Zoho region<select class="field" id="acctRegion18"><option value="IN">India</option><option>US</option><option>EU</option><option>AU</option><option>JP</option><option>CA</option></select></label><label>QuickBooks environment<select class="field" id="acctMode18"><option value="sandbox">Sandbox</option><option value="live">Live</option></select></label><label>Short-lived access token<input class="field" id="acctSecret18" type="password" autocomplete="off" required maxlength="4096"></label><label class="consent"><input type="checkbox" required> I authorize read-only retrieval from my account</label><button type="submit" class="primary">Fetch invoices</button></form><p id="acctResult18" aria-live="polite">'+esc(providerError18)+'</p><div id="acctSnapshots18">'+Object.values(d?.snapshots||{}).map(sourceSnapshot18).join('')+'</div></section><section class="card provider18"><h2>TallyPrime local bridge</h2><p>Run the read-only Python bridge on the computer where TallyPrime is installed. Keep Tally’s HTTP port local; never expose it to the internet. The bridge sends only reviewed voucher identifiers, dates, types and amounts.</p><p>'+esc(d?.tally?.lastReceived?'Last bridge snapshot: '+d.tally.lastReceived:d?.tally?.connected?'Token issued · awaiting snapshot':'Not connected')+'</p><button id="tallyIssue18" class="primary">'+(d?.tally?.connected?'Rotate Tally token':'Create Tally bridge token')+'</button> '+(d?.tally?.connected?'<button id="tallyRevoke18" class="outline">Revoke</button> ':'')+'<a class="outline" href="https://github.com/krahul70248/BizPilot-AI/blob/main/v6/scripts/tally-bridge.py" target="_blank" rel="noopener noreferrer">Bridge source</a><div id="tallyToken18" aria-live="polite"></div></section>'}
