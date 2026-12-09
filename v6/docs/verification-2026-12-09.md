@@ -25,3 +25,8 @@
 - Stripe merchant connection remains gated by approved platform credentials; no live settlement receipt has been observed.
 - Search Console URL Inspection reported “URL is not on Google”; indexing request quota had been exceeded for the day. Sitemap acceptance and verified ownership do not establish indexing.
 - Independent assessment and real production payment acceptance require external participation; no certification or settlement is claimed.
+
+## Email signup follow-up
+
+- A separate Username-Password-Authentication identity was subsequently created. Auth0 history showed Success Signup, Success Login, Success Exchange and Success Verification Email Request.
+- The user record still showed UNVERIFIED at the latest check, and the application correctly refused a session until verified. Successful request delivery is not proof that verification completed. No verification bypass was applied.
