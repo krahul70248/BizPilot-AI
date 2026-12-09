@@ -18,6 +18,10 @@ Production release `480ca9d6` (9 December 2026): reviewed all 27 workspace navig
 
 Production release `fc7fa9b7`: Payment setup stays in Commerce & payments, and icon-labeled Sign out is in the footer, separate from the floating assistant. Reverified all 27 navigation destinations, desktop layout, daily briefing and private action ideas. Google Search Console live URL test reports the homepage is available to Google and can be indexed; indexed inspection still reports not on Google. Stripe platform credentials and accounting app registration remain required; live settlement and sync have not been demonstrated.
 
+## Button-level quality review
+
+Production release `981eed87`: inventoried 177 visible module buttons across 27 signed-in pages, with no textless controls lacking labels or page-level horizontal overflow in the tested desktop viewport. Verified the live Gemini synthetic HELLO diagnostic (no business records shared), local marketing draft, CRM follow-up draft (not sent), add/remove order lines, Digital Twin input validation and calculation, analytics 7/30/90-day switches and Hindi greeting. Fixed escaped literal newlines in marketing drafts, removed six prefilled financial planning assumptions and the Razorpay sandbox amount. Automated regression checks cover the new input and formatting behavior. This is a targeted live and automated review, not a claim that all 177 buttons were individually exercised with provider accounts or that every device is glitch-free.
+
 ## Latest reliability release
 
 Release `48acf8e7` fixes empty-record AI fallback and separates sign-out from the floating assistant. [Verification report](v6/docs/production-verification-2026-12-09.md) records the five passing CI workflows, new regression checks, a local million-record scale/recovery benchmark, and the external gates still requiring real provider access or independent review.
