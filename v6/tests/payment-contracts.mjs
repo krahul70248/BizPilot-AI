@@ -6,7 +6,7 @@ const {default:worker}=await import('data:text/javascript;base64,'+readFileSync(
 const DB=localDatabase(),data=new Map(),BUCKET={get:async k=>data.has(k)?{json:async()=>JSON.parse(data.get(k))}:null,put:async(k,v)=>data.set(k,v)};
 const origin='https://payment-test.invalid',owner='payment-contract',due=new Date().toISOString().slice(0,10),originalFetch=globalThis.fetch;
 let response,expectedHost,requests=0;
-globalThis.fetch=async(url,options)=>{requests++;assert.equal(new URL(url).hostname,expectedHost);assert.equal(options.redirect,'error');return Response.json(response)};
+globalThis.fetch=async(url,options)=>{requests++;assert.equal(new URL(url).hostname,expectedHost);assert.equal(options.redirect,'manual');return Response.json(response)};
 async function api(path,method='GET',body,expected=200,who=owner){
  const r=await worker.fetch(new Request(origin+'/api/'+path,{method,headers:{'oai-authenticated-user-id':who,Origin:origin,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),{DB,BUCKET});
  const result=await r.json();assert.equal(r.status,expected,path+': '+JSON.stringify(result));return result;
