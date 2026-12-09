@@ -76,6 +76,8 @@ const catalogRows=digitalCatalog30(catalogExample),catalogCsv=digitalCatalogCSV3
 if(catalogRows[0].lastObservedPrice!==20||catalogRows[1].lastObservedPrice!==''||catalogRows[1].stock!==0)throw Error('Catalog evidence');
 if(catalogCsv.includes('private')||catalogCsv.includes('customer_id')||!catalogCsv.includes("'=Formula"))throw Error('Catalog privacy or formula injection');
 if(digitalCatalog30(null).length)throw Error('Catalog empty');
+if(digitalCatalogCSV30(null)!=='product_name,recorded_stock,last_observed_sale_price_inr,price_observed_date')throw Error('Catalog template must contain headers only');
+if(digitalCatalogCSV30({inventory:[]})!==digitalCatalogCSV30(null))throw Error('Empty inventory template mismatch');
 `,c);
 console.log('PASS: privacy-minimal digital catalog export');
 vm.runInContext(`
