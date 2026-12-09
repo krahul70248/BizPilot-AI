@@ -2,7 +2,11 @@
 
 **Founder & Developer: Rahul Kumar**
 
-[Live independent workspace](https://bizpilot-ai.krahul70248.workers.dev/) · [Repository implementation guide](v6/README.md)
+[Live independent workspace](https://bizpilot-ai.krahul70248.workers.dev/) · [Help & contact](https://bizpilot-ai.krahul70248.workers.dev/help) · [Repository implementation guide](v6/README.md)
+
+## Support
+
+Contact the founder and developer at [krahul70248@gmail.com](mailto:krahul70248@gmail.com). The [public help page](https://bizpilot-ai.krahul70248.workers.dev/help) explains login recovery, CSV downloads, payment readiness and privacy. The live authenticated dashboard help link was tested on Cloudflare release `043e190d`. Do not share passwords, payment secrets or customer records by email. The production help route is maintained in the hosted authentication wrapper; the versioned frontend links directly to it.
 
 ## Production verification — 9 December 2026
 
