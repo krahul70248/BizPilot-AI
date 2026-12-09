@@ -90,3 +90,17 @@ originalPage31.querySelectorAll=()=>[];
 if(renderRead31('data',businessId)!==true)throw Error('Clean view failed to refresh');
 `,c);
 console.log('PASS: asynchronous refresh preserves unsaved form drafts');
+
+// An empty real workspace must never send an invalid empty sales payload to Gemini.
+(async()=>{
+ const emptyElements=new Map();
+ const doc={createElement:()=>({}),querySelector:s=>{if(!emptyElements.has(s))emptyElements.set(s,{insertAdjacentHTML(){},prepend(){}});return emptyElements.get(s)},querySelectorAll:()=>[],addEventListener:()=>{}};
+ const ctx=vm.createContext({document:doc,Intl,console});
+ const app=fs.readFileSync('frontend/app.js','utf8');
+ vm.runInContext(app,ctx);
+ await vm.runInContext("serverReady=true;cloudMode=true;source='empty';rows=[];view='assistant';api=()=>{throw Error('Unexpected empty-data API call')};ask('What should I do first with no sales or stock records?')",ctx);
+ const answer=vm.runInContext('chat[chat.length-1].text',ctx);
+ assert.match(answer,/record/i);assert.doesNotMatch(answer,/Gemini unavailable|Unexpected empty-data API call/);
+ assert.match(app,/copilotConsent.*rows\.length.*greetingQuestion/);
+ console.log('PASS: empty workspace uses local assistant without Gemini error');
+})().catch(error=>{console.error(error);process.exitCode=1});
