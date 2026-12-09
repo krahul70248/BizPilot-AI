@@ -1,0 +1,39 @@
+// Real browser checks against the isolated local development server, never production.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+const origin='http://127.0.0.1:8787';
+const child=spawn(process.execPath,['scripts/local.mjs','--port','8787'],{stdio:'inherit',env:{...process.env,GEMINI_API_KEY:'',RAZORPAY_KEY_ID:'',RAZORPAY_KEY_SECRET:''}});
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+let browser;
+try{
+ for(let attempt=0;attempt<50;attempt++){try{if((await fetch(origin)).ok)break}catch{}if(attempt===49)throw Error('Local server unavailable');await pause(200)}
+ browser=await chromium.launch({headless:true});
+ const widths=[320,360,390,768,1024,1366], failures=[], report=[];
+ const go=async(page,view)=>{const b=page.locator('nav button[data-view="'+view+'"],aside button[data-view="'+view+'"]').first();if(!await b.isVisible()){const toggle=page.locator('#navMode');if(await toggle.isVisible())await toggle.click()}await b.click({timeout:4000});await page.locator('#page').waitFor({state:'visible'});};
+ for(const width of widths){
+  const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(origin+'/');await page.locator('#heading').waitFor();
+  const views=await page.locator('nav button[data-view],aside button[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));
+  if(views.length!==27)failures.push({width,issue:'Expected 27 navigation destinations',actual:views.length});
+  let count=0;
+  for(const view of views){
+   try{
+    await go(page,view);
+    const metrics=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll('#page button')].filter(e=>e.getClientRects().length).length,content:document.querySelector('#page')?.textContent?.trim().length||0,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+3&&!e.closest('.tablewrap')&&getComputedStyle(e).position!=='fixed'}).slice(0,6).map(e=>e.tagName+'.'+(typeof e.className==='string'?e.className:''))}));
+    count+=metrics.buttons;if(!metrics.content||metrics.scroll>metrics.viewport+1)failures.push({width,view,...metrics});
+   }catch(e){failures.push({width,view,error:e.message.slice(0,250)})}
+  }
+  // Test mobile interaction with a non-persisting calculation and the assistant panel.
+  await go(page,'simulator');for(const [i,v] of ['100','200','120','3000','10','0'].entries())await page.locator('#sc62_'+i).fill(v);
+  await page.getByRole('button',{name:'Run scenario'}).click();
+  assert.match(await page.locator('#page').innerText(),/5,800/);
+  await go(page,'overview');await page.locator('#copilotToggle').click();assert.equal(await page.locator('#copilotPanel').isVisible(),true);await page.locator('#copilotQuestion').fill('What should I do first?');await page.locator('#copilotPanel').getByRole('button',{name:'Ask',exact:true}).click();await page.locator('#copilotClose').click();
+  const guest=await page.goto(origin+'/welcome.html');if(guest?.ok()){const g=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(g.scroll>g.width+1)failures.push({width,view:'public welcome',...g});}else failures.push({width,view:'public welcome',status:guest?.status()});
+  if(errors.length)failures.push({width,pageErrors:errors.slice(0,10)});
+  report.push({width,views:views.length,visibleButtons:count});await page.close();
+ }
+ console.log('Responsive browser audit:',JSON.stringify({report,failures},null,2));
+ assert.equal(failures.length,0,'Responsive/browser failures must be corrected');
+}finally{if(browser)await browser.close();child.kill()}
