@@ -1,0 +1,15 @@
+import {localDatabase} from '../scripts/sqlite-adapter.mjs';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const context={module:{exports:{}}};vm.runInNewContext(readFileSync('frontend/guest.js','utf8'),context);
+const calc=context.module.exports.guestCalculation;
+const result=calc({revenue:1000,cost:300,expenses:200,cash:50});
+assert.equal(result.gross,700);assert.equal(result.operating,500);assert.equal(result.margin,70);assert.equal(result.cash,50);
+assert.equal(calc({revenue:0,cost:10,expenses:5,cash:null}).margin,null);
+assert.equal(calc({revenue:0,cost:10,expenses:5,cash:null}).operating,-15);
+assert.throws(()=>calc({revenue:-1,cost:0,expenses:0,cash:null}));
+const {default:w}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync('dist/server/index.js')).toString('base64'));
+const r=await w.fetch(new Request('https://test.invalid/guest.js'),{});assert.equal(r.status,200);assert.match(await r.text(),/guestCalculation/);
+const DB=localDatabase();try{const api=await w.fetch(new Request('https://test.invalid/api/dataset'),{DB});assert.equal(api.status,401);}finally{DB.sqlite.close()}
+console.log('Guest analysis: actual input math, empty revenue, negative result, invalid input, public asset and protected records passed.');

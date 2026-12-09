@@ -328,3 +328,7 @@ A separate Auth0 Universal Login Worker supports Google and email/password signu
 
 ### Version 28.1 — Reliability and recovery
 Database readiness probe, repeatable local million-record synthetic recovery test across 100 workspaces, and [production readiness runbook](docs/production-readiness.md). Run `npm run test:scale`. Local results do not establish production capacity or customer ROI.
+
+
+### 28.2 — Public business analysis
+No sign-in needed for guest analysis of user-entered amounts; in-memory only. Download reports locally. Private cloud workspace remains authenticated. Independent identity-provider setup is not yet live.
