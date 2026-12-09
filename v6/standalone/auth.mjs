@@ -35,6 +35,21 @@ async function validateIdentity(c,e,token,nonce){
  if(claims.iss!==c.base+'/'||!aud.includes(e.AUTH0_CLIENT_ID)||(aud.length>1&&claims.azp!==e.AUTH0_CLIENT_ID)||(claims.azp&&claims.azp!==e.AUTH0_CLIENT_ID)||!Number.isInteger(claims.exp)||claims.exp<=now||!Number.isInteger(claims.iat)||claims.iat>now+60||claims.iat<now-600||claims.nonce!==nonce||typeof claims.sub!=='string'||!claims.sub||claims.sub.length>255)throw Error('Invalid identity claims');
  return claims;
 }
+async function authStartAllowed(r,e){
+ const now=Date.now(),window=Math.floor(now/60000);
+ // On the documented Cloudflare Worker deployment this header is edge supplied.
+ // Missing addresses share a conservative bucket; no raw IP is stored.
+ const address=(r.headers.get('cf-connecting-ip')||'unknown').slice(0,128);
+ const key=await hash('auth-start:'+address+':'+window);
+ await e.DB.prepare('DELETE FROM bp_auth_rate WHERE window<?').bind(window-2).run();
+ const result=await e.DB.prepare('INSERT INTO bp_auth_rate(bucket,window,attempts) VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<12').bind(key,window).run();
+ return result.meta.changes===1;
+}
+async function boundedForm(r){
+ const reader=r.body?.getReader();if(!reader)return null;
+ let total=0,raw='';const decoder=new TextDecoder();
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>2048){await reader.cancel();return null}raw+=decoder.decode(value,{stream:true})}return raw+decoder.decode()}finally{reader.releaseLock()}
+}
 async function handler(r,e){
  const u=new URL(r.url),p=u.pathname,c=config(e,u),method=r.method;
  if(p==='/login'||p==='/auth')return method==='GET'?page(!!c):respond('Method not allowed',405);
@@ -42,7 +57,8 @@ async function handler(r,e){
   if(method!=='POST'||r.headers.get('Origin')!==u.origin)return respond('Forbidden',403);
   if(!c)return page(false);
   if(!/^application\/x-www-form-urlencoded(?:;|$)/i.test(r.headers.get('content-type')||'')||Number(r.headers.get('content-length'))>2048)return respond('Invalid request',400);
-  const raw=await r.text();if(raw.length>2048)return respond('Invalid request',400);const mode=new URLSearchParams(raw).get('mode');if(!['login','google','signup'].includes(mode))return respond('Invalid mode',400);
+  const raw=await boundedForm(r);if(raw===null)return respond('Invalid request',400);const mode=new URLSearchParams(raw).get('mode');if(!['login','google','signup'].includes(mode))return respond('Invalid mode',400);
+  if(!await authStartAllowed(r,e))return respond('Too many sign-in attempts. Try again in a minute.',429,{'Retry-After':'60'});
   const state=random(),verifier=random();await e.DB.prepare('DELETE FROM bp_auth_states WHERE expires<=?').bind(Date.now()).run();
   const created=await e.DB.prepare('INSERT INTO bp_auth_states(state_hash,verifier,expires) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM bp_auth_states)<10000').bind(await hash(state),verifier,Date.now()+600000).run();if(created.meta.changes!==1)return respond('Try again later',429);
   const a=new URL(c.base+'/authorize');a.search=new URLSearchParams({response_type:'code',client_id:e.AUTH0_CLIENT_ID,redirect_uri:c.callback,scope:'openid email profile',state,code_challenge:await hash(verifier),nonce:await hash('nonce:'+verifier),code_challenge_method:'S256',prompt:'login'});

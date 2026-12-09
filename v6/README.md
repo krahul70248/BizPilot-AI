@@ -294,3 +294,11 @@ A separate Auth0 Universal Login Worker supports Google and email/password signu
 - Responsive landing and illustrative DevShoes footwear walkthrough.
 - Isolated synthetic size-specific stock, revenue, margin and reorder alert tests.
 - Independent Google and email sign-in require external identity provider setup.
+
+
+### Version 26.0
+
+- Successful live Gemini connectivity request using synthetic data.
+- Independent sign-in source hardened and regression-tested, including request size limits and throttling.
+- Live merchant settlement and independent hosting require external provider setup; no live funds moved.
+- Automated security regression tests are not independent certification.

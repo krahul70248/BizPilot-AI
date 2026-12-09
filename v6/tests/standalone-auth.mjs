@@ -46,3 +46,10 @@ assert.equal((await request('/api/businesses')).status,401);
 DB.sqlite.prepare('UPDATE bp_auth_sessions SET expires=0').run();
 assert.equal((await request('/api/businesses','GET',undefined,beta)).status,401);
 console.log('Standalone auth: mocked provider exchange, PKCE, CSRF, replay, email verification, owner isolation, logout, expiry and forged platform header, signed ID token, invalid audience/nonce/expiry/issuer/signature passed.');
+
+// Ensure streaming forms are byte bounded and independent sign-in attempts are throttled.
+const huge=new ReadableStream({start(c){c.enqueue(new TextEncoder().encode('mode=google&padding='+'a'.repeat(3000)));c.close()}});
+assert.equal((await call('/auth/start',{method:'POST',headers:{Origin:origin,'Content-Type':'application/x-www-form-urlencoded'},body:huge,duplex:'half'})).status,400);
+for(let i=0;i<12;i++)assert.equal((await call('/auth/start',{method:'POST',headers:{Origin:origin,'cf-connecting-ip':'192.0.2.42'},body:new URLSearchParams({mode:'google'})})).status,303);
+const limited=await call('/auth/start',{method:'POST',headers:{Origin:origin,'cf-connecting-ip':'192.0.2.42'},body:new URLSearchParams({mode:'google'})});assert.equal(limited.status,429);assert.equal(limited.headers.get('retry-after'),'60');
+console.log('Standalone auth: streaming request body limits and persistent sign-in throttling passed.');
