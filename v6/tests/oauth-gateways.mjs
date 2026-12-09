@@ -7,6 +7,9 @@ const call=(path,method='GET',data,owner='oauth-qa',e=env)=>w.fetch(new Request(
 const j=async(...a)=>{const r=await call(...a);assert.equal(r.status,200,await r.clone().text());return r.json()};
 let exchange=0,refresh=0,ref='',amount=10000,wrong=false;
 globalThis.fetch=async(url,opts)=>{assert.equal(opts.redirect,'manual');
+ if(url==='https://connect.stripe.com/oauth/token'){const f=new URLSearchParams(opts.body);assert.equal(f.get('grant_type'),'authorization_code');return Response.json({scope:'read_write',livemode:false,stripe_user_id:'acct_synthetic123',access_token:'never-store-synthetic-token'})}
+ if(url==='https://connect.stripe.com/oauth/deauthorize'){assert.equal(new URLSearchParams(opts.body).get('stripe_user_id'),'acct_synthetic123');return Response.json({stripe_user_id:'acct_synthetic123'})}
+
  if(url.includes('/oauth/v2/token')||url.includes('/tokens/bearer')){const p=new URLSearchParams(opts.body);if(p.get('grant_type')==='authorization_code'){assert.equal(p.get('redirect_uri'),'https://test.invalid/api/oauth/callback');exchange++;}else{refresh++;assert.ok(p.get('refresh_token').startsWith('synthetic-refresh'))}return Response.json({access_token:'synthetic-access-token',refresh_token:'synthetic-refresh-token-'+(exchange+refresh)})}
  if(url.includes('zohoapis.in'))return Response.json({code:0,invoices:[{invoice_id:'z',date,due_date:date,total:100,balance:10,currency_code:'INR'}]});
  if(url.includes('sandbox-quickbooks'))return Response.json({QueryResponse:{Invoice:[{Id:'q',TxnDate:date,DueDate:date,TotalAmt:100,Balance:10,CurrencyRef:{value:'USD'}}]}});
@@ -36,4 +39,31 @@ assert.equal((await j('commerce')).outstanding,10000);
 amount=10000.4;for(const [provider,token,externalId,clientId] of [['Cashfree','synthetic-secret-12345','','cashfreeqa'],['PayPal','synthetic-token-12345','PAYPALQA123','']])assert.equal((await call('gateways/verify','POST',{provider,token,externalId,clientId,mode:'test',invoiceId:invoice.id,confirm:true})).status,409);
 amount=10000;wrong=true;assert.equal((await call('gateways/verify','POST',{provider:'Stripe',token:'sk_live_QA1234567890123',externalId:'cs_live_QA123',mode:'live',invoiceId:invoice.id,confirm:true})).status,409);wrong=false;
 assert.equal((await j('gateways/verify','POST',{provider:'Stripe',token:'sk_live_QA1234567890123',externalId:'cs_live_QA123',mode:'live',invoiceId:invoice.id,confirm:true})).verified,true);assert.equal((await j('commerce')).outstanding,0);
+
+// Stripe existing-account OAuth, server-side account reference, no merchant key exposed.
+const stripeEnv={...env,STRIPE_CONNECT_MODE:'test',STRIPE_CONNECT_CLIENT_ID:'ca_synthetic123',STRIPE_CONNECT_SECRET:'sk_test_synthetic123'};
+assert.equal((await j('gateways/stripe/status')).configured,false);
+assert.equal((await call('gateways/stripe/start','POST',{confirm:true})).status,503);
+const stripeStart=await j('gateways/stripe/start','POST',{confirm:true},'stripe-owner',stripeEnv),stripeUrl=new URL(stripeStart.url);
+assert.equal(stripeUrl.hostname,'connect.stripe.com');assert.equal(stripeUrl.searchParams.get('redirect_uri'),'https://test.invalid/api/gateways/stripe/callback');assert.equal(stripeUrl.searchParams.get('scope'),'read_write');
+const stripeCb='gateways/stripe/callback?code=synthetic-code&state='+stripeUrl.searchParams.get('state');
+assert.equal((await call(stripeCb,'GET',undefined,'other',stripeEnv)).status,400);
+assert.equal((await call(stripeCb,'GET',undefined,'stripe-owner',stripeEnv)).status,200);
+assert.equal((await call(stripeCb,'GET',undefined,'stripe-owner',stripeEnv)).status,400);
+assert.equal((await j('gateways/stripe/status','GET',undefined,'stripe-owner',stripeEnv)).authorized,true);
+assert.equal((await j('gateways/stripe/status','GET',undefined,'other',stripeEnv)).authorized,false);
+const duplicateStripe=await j('gateways/stripe/start','POST',{confirm:true},'other',stripeEnv);
+const duplicateCb='gateways/stripe/callback?code=synthetic-code&state='+new URL(duplicateStripe.url).searchParams.get('state');
+assert.equal((await call(duplicateCb,'GET',undefined,'other',stripeEnv)).status,409);
+assert.equal((await j('gateways/stripe/status','GET',undefined,'other',stripeEnv)).authorized,false);
+
+const stripeInvoice=(await j('enterprise/billing','POST',{customer:'QA',description:'Mock Stripe',quantity:1,unitPrice:100,due:date},'stripe-owner',stripeEnv)).invoice;
+ref='bp_'+stripeInvoice.id.replaceAll('-','');amount=10000;const originalFetch=globalThis.fetch;
+globalThis.fetch=async(url,opts)=>{if(url.includes('/checkout/sessions/'))assert.equal(opts.headers['Stripe-Account'],'acct_synthetic123');return originalFetch(url,opts)};
+assert.equal((await j('gateways/verify','POST',{provider:'Stripe',connected:true,externalId:'cs_test_QA123',mode:'test',invoiceId:stripeInvoice.id,confirm:true},'stripe-owner',stripeEnv)).verified,true);
+assert.equal((await j('commerce','GET',undefined,'stripe-owner',stripeEnv)).outstanding,10000);
+assert.equal((await call('gateways/verify','POST',{provider:'Stripe',connected:true,externalId:'cs_live_QA123',mode:'live',invoiceId:stripeInvoice.id,confirm:true},'stripe-owner',stripeEnv)).status,409);
+assert.ok(!JSON.stringify(DB.sqlite.prepare('SELECT value FROM business_records').all()).includes('never-store-synthetic-token'));
+assert.equal((await j('gateways/stripe/disconnect','POST',{confirm:true},'stripe-owner',stripeEnv)).authorized,false);
+console.log('Stripe Connect: mocked OAuth, owner binding, replay prevention, account-scoped verification, sandbox isolation and provider revocation passed.');
 console.log('19.0: mocked OAuth state ownership/replay, encrypted token storage, refresh/sync, scheduled dispatch, disconnection, four merchant verification adapters, sandbox isolation and reference mismatch and fractional-paise rejection passed.');

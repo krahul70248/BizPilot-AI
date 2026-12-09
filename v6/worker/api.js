@@ -82,6 +82,7 @@ async function handleRequest(request,env){
     }
     if(!prefix)return fail('Sign in to access your business data',401);
     env={...env,AI_OWNER:prefix};
+    if(path==='/api/gateways/stripe/callback'&&method==='GET')return stripeConnectCallback(request,env,prefix);
     if(path==='/api/oauth/callback'&&method==='GET')return oauthCallback19(request,env,prefix);
     if(path.startsWith('/api/team/')){const response=await memberApi(path,method,request,env,prefix);return response||fail('Not found',404)}
     if(path==='/api/businesses'&&method==='GET')return json({businesses:await businessList(env,prefix)});
