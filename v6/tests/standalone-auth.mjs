@@ -6,6 +6,7 @@ const DB=localDatabase();DB.sqlite.exec(readFileSync(new URL('../standalone/sche
 const origin='https://business.example',env={DB,AUTH0_DOMAIN:'example.auth0.com',AUTH0_CLIENT_ID:'test',AUTH0_CLIENT_SECRET:'test-secret',PUBLIC_ORIGIN:origin};
 const call=(path,options={},e=env)=>worker.fetch(new Request(origin+path,options),e);
 assert.equal((await call('/',{},{})).status,503);
+const guest=await call('/',{},{DB,PUBLIC_ORIGIN:origin});assert.equal(guest.status,200);const guestHtml=await guest.text();assert.match(guestHtml,/guestProfile/);assert.doesNotMatch(guestHtml,/ChatGPT|signin-with-chatgpt/);assert.match(guestHtml,/href="\/login"/);assert.equal((await call('/api/businesses',{},{DB,PUBLIC_ORIGIN:origin})).status,503);
 assert.equal((await call('/api/businesses',{headers:{'oai-authenticated-user-id':'forged'}})).status,401);
 assert.equal((await call('/auth/start',{method:'POST',body:new URLSearchParams({mode:'google'})})).status,403);
 let verified=true,subject='google-oauth2|alpha',verifier,tokenFault='';

@@ -1,0 +1,20 @@
+# Independent Cloudflare Worker. Do not deploy the managed Worker directly.
+name = "bizpilot-ai"
+main = "v6/standalone/auth.mjs"
+compatibility_date = "2026-12-07"
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "npm --prefix v6 run build"
+
+[vars]
+PUBLIC_ORIGIN = "https://bizpilot-ai.krahul70248.workers.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bizpilot-public-db"
+database_id = "a69f92a1-1ed1-4a2a-9605-bf3e5bf6eac8"
+
+[observability]
+enabled = true

@@ -336,3 +336,7 @@ No sign-in needed for guest analysis of user-entered amounts; in-memory only. Do
 
 ### 28.3 — Personalized guest onboarding
 Visitors enter their own business name, industry, size, revenue model, currency and optional description before seeing an industry-aware guest analysis. Records are temporary; cloud workspace remains authenticated.
+
+
+### Independent Cloudflare deployment
+The root `wrangler.toml` builds the v6 standalone Worker, binds the separate D1 database, and keeps private APIs disabled until Auth0 credentials are configured. Guest onboarding is available without ChatGPT. Configure `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` as runtime variables/secrets, and register the exact `/auth/callback` URL. No provider credentials are stored in Git.

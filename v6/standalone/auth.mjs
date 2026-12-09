@@ -86,10 +86,12 @@ async function handler(r,e){
   const v=read(r,'session');if(v&&e.DB)await e.DB.prepare('DELETE FROM bp_auth_sessions WHERE token_hash=?').bind(await hash(v)).run();
   return redirect('/login',[cookie('session','',0)]);
  }
- if(!c)return p.startsWith('/api/')?respond('Independent authentication is not configured',503):p==='/'?page(false):([' /style.css',' /welcome.css',' /icon.svg'].map(x=>x.trim()).includes(p)&&method==='GET'?app.fetch(new Request(r,{headers:new Headers()}),e):respond('Unavailable',503));
+ // Public onboarding can run without provider credentials, but private APIs fail closed.
+ const guestPage=async()=>{const response=await app.fetch(new Request(u.origin+'/',{headers:new Headers()}),e);const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');return new Response(html.replaceAll('/signin-with-chatgpt?return_to=/','/login').replaceAll(' (ChatGPT sign-in)',''),{status:response.status,headers:out})};
+ if(!c){if(e.DB&&e.PUBLIC_ORIGIN===u.origin&&method==='GET'&&['/','/index.html'].includes(p))return guestPage();return p.startsWith('/api/')?respond('Independent authentication is not configured',503):p==='/'?page(false):(['/style.css','/welcome.css','/icon.svg','/guest.js'].includes(p)&&method==='GET'?app.fetch(new Request(r,{headers:new Headers()}),e):respond('Unavailable',503));}
  const identity=await session(r,e),h=new Headers(r.headers);for(const name of [...h.keys()])if(name.startsWith('oai-authenticated-'))h.delete(name);
  if(identity)h.set('oai-authenticated-user-id',identity.subject);
- if(!identity&&(p==='/'||p==='/index.html'))return page(true);
+ if(!identity&&(p==='/'||p==='/index.html'))return guestPage();
  const response=await app.fetch(new Request(r,{headers:h}),e);
  if(identity&&(p==='/'||p==='/index.html')&&response.ok){const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');return new Response(html.replace('</body>','<form method="post" action="/auth/logout" style="position:fixed;right:16px;bottom:16px;z-index:10000"><button type="submit" class="btn">Sign out</button></form></body>'),{status:response.status,headers:out})}
  return response;
