@@ -74,7 +74,12 @@ async function handleRequest(request,env){
     if(path==='/api/pos/ingest'&&method==='POST')return ingestPos(request,env);
     if(path==='/api/tally/ingest'&&method==='POST')return tallyIngest18(request,env);
     const prefix=await ownerPrefix(request);
-    if(path==='/api/health'&&method==='GET')return json(prefix?{status:'ok',gemini_configured:!!env.GEMINI_API_KEY,payment_test_configured:paymentReady(env),database_configured:!!env.DB}:{status:'ok'});
+    if(path==='/api/health'&&method==='GET'){
+      // Readiness probe checks the actual database schema, without returning tenant data.
+      if(!env.DB&&env.ALLOW_LEGACY_TEST!=='true')return json({status:'unavailable'},503);
+      if(env.DB){try{const probe=await env.DB.prepare('SELECT EXISTS(SELECT 1 FROM business_records LIMIT 1) AS ready').bind().first();if(!probe||![0,1].includes(probe.ready))throw Error('Invalid probe');}catch{return json({status:'unavailable'},503)}}
+      return json(prefix?{status:'ok',gemini_configured:!!env.GEMINI_API_KEY,payment_test_configured:paymentReady(env),database_configured:!!env.DB}:{status:'ok'});
+    }
     if(!prefix)return fail('Sign in to access your business data',401);
     env={...env,AI_OWNER:prefix};
     if(path==='/api/oauth/callback'&&method==='GET')return oauthCallback19(request,env,prefix);

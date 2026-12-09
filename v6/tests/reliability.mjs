@@ -39,3 +39,11 @@ const dir=mkdtempSync(join(tmpdir(),'bizpilot-recovery-'));try{
  assert.deepEqual((await other.json()).entries,[]);restored.sqlite.close();
 }finally{DB.sqlite.close();rmSync(dir,{recursive:true,force:true})}
 console.log('Reliability sweep: '+gates+' authentication gates, '+gets+' authenticated GET routes, '+mutations+' cross-origin/malformed mutation checks; currency, rounding, headers and synthetic SQLite backup recovery passed.');
+
+// A configured binding alone must not report healthy when storage is inaccessible.
+const publicHealth=new Request(origin+'/api/health');
+assert.equal((await worker.fetch(publicHealth,{})).status,503);
+const down=await worker.fetch(publicHealth,{DB:{prepare(){throw Error('synthetic database outage')}}});
+assert.equal(down.status,503);assert.deepEqual(await down.json(),{status:'unavailable'});
+const healthy=localDatabase();try{assert.deepEqual(await (await worker.fetch(publicHealth,{DB:healthy})).json(),{status:'ok'});}finally{healthy.sqlite.close()}
+console.log('28.1: redacted readiness checks detect unavailable storage without revealing provider or tenant details.');

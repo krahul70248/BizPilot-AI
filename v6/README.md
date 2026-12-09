@@ -325,3 +325,6 @@ A separate Auth0 Universal Login Worker supports Google and email/password signu
 ### Version 28.0 — approved business autopilot
 
 - Explicit owner approval atomically creates a private linked task, with recorded risk and baseline, including physical low-stock signals. Outcome review compares real saved records and closes the linked task; cancellation closes open tasks. No external payment, purchase or message is executed. Synthetic concurrency, stock outcome, cancellation and tenant isolation tests passed. Independent hosting/authentication, merchant settlement, external audit and real pilot evidence remain launch gates.
+
+### Version 28.1 — Reliability and recovery
+Database readiness probe, repeatable local million-record synthetic recovery test across 100 workspaces, and [production readiness runbook](docs/production-readiness.md). Run `npm run test:scale`. Local results do not establish production capacity or customer ROI.
