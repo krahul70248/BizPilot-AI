@@ -78,3 +78,13 @@ if(catalogCsv.includes('private')||catalogCsv.includes('customer_id')||!catalogC
 if(digitalCatalog30(null).length)throw Error('Catalog empty');
 `,c);
 console.log('PASS: privacy-minimal digital catalog export');
+vm.runInContext(`
+view='data';const form31={};const originalPage31=document.querySelector('#page');
+originalPage31.querySelectorAll=()=>[form31];originalPage31.querySelector=()=>null;
+dirtyForms31.add(form31);
+if(renderRead31('data',businessId)!==false)throw Error('Unsaved draft replaced');
+if(renderRead31('data','other-business')!==false)throw Error('Cross-business render');
+originalPage31.querySelectorAll=()=>[];
+if(renderRead31('data',businessId)!==true)throw Error('Clean view failed to refresh');
+`,c);
+console.log('PASS: asynchronous refresh preserves unsaved form drafts');
