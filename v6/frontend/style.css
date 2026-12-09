@@ -103,3 +103,4 @@ button{border-radius:10px;min-height:42px}.primary{background:#087c61;color:#fff
 .daily-note17 #noteText18{font-size:clamp(1.04rem,1.5vw,1.24rem);line-height:1.55;max-width:72ch}
 
 .digital-roadmap29{margin-top:16px}.digital-grid29{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}.digital-grid29 article{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border:1px solid var(--border);border-radius:14px}.digital-grid29 h3,.digital-grid29 p{margin:0}.digital-grid29 p{line-height:1.55;flex:1}.digital-number29{font-weight:750;color:var(--green);font-size:.85rem;letter-spacing:.06em}
+.digital-export30{border-top:1px solid var(--border);margin-top:18px;padding-top:16px}.digital-export30 h3{margin:0 0 8px}.digital-export30 p{max-width:78ch}
