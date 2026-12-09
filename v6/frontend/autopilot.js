@@ -2,6 +2,13 @@
 const renderBeforeAutopilot28=render;
 render=function(){
  renderBeforeAutopilot28();
+ // Keep legacy section captions consistent with the current interface release.
+ for(const label of document.querySelectorAll('#page .eyebrow'))if(label.textContent.includes('27.1'))label.textContent=label.textContent.replaceAll('27.1','28.0');
+ if(view==='launch'&&intelFor12===businessId&&intel12?.snapshot){
+  const metric=document.querySelector('.engine-score .card:nth-child(2) .metric');
+  if(metric){const indicators=intel12.snapshot.metrics;metric.textContent=indicators.filter(m=>m.coverage>0).length+' / '+indicators.length}
+ }
+
  if(view!=='launch'||intelFor12!==businessId||!intel12?.decisions)return;
  const anchor=$('#engineDetect');if(!anchor)return;
  const decisions=intel12.decisions.filter(d=>d.taskId&&d.status==='Approved');
