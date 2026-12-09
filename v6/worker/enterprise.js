@@ -73,7 +73,10 @@ async function memberApi(path,method,request,env,prefix){
   const invite=await readJSON(env,prefix+'team-access.json',null);if(!invite)return fail('No team access',404);const team=await readJSON(env,invite.scope+'team.json',[]),g=team.find(x=>x.id===invite.grantId&&x.member===prefix&&x.active);if(!g)return fail('Access revoked',403);
   const rows=await readRows(env,invite.scope+'dataset.json'),a=rows.length?analyze(rows):null,report={role:g.role,asOf:a?.last||null};
   if(g.role==='Analyst')Object.assign(report,{revenue30:a?.rev||0,grossProfit30:a?.profit||0});
-  if(g.role==='Operations')Object.assign(report,{stockRisks:a?.items.filter(x=>x.status==='Urgent').length||0,restockUnits:a?.items.reduce((s,x)=>s+x.reorder,0)||0});
+  if(g.role==='Operations'){
+   const stock=await readJSON(env,invite.scope+'actual_stock.json',{items:{}}),items=Object.values(stock.items);
+   Object.assign(report,{stockRisks:items.filter(x=>x.quantity<=x.threshold).length,restockUnits:items.reduce((s,x)=>s+Math.max(0,x.threshold-x.quantity),0),stockBasis:'Measured stock; restock units are the shortfall to recorded thresholds',trackedProducts:items.length});
+  }
   if(g.role==='Finance'){const cash=await readJSON(env,invite.scope+'cash.json',[]);Object.assign(report,{netCash:cash.reduce((s,x)=>s+(x.kind==='in'?x.amount:-x.amount),0),grossProfit30:a?.profit||0})}
   return json({report});
  }
