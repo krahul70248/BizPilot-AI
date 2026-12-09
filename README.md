@@ -1,5 +1,9 @@
 # BizPilot AI — Adaptive Business Operating Platform
 
+![BizPilot AI logo](v6/frontend/icon.svg)
+
+Original growth-inspired monogram · Production branding release `6c953bf0`.
+
 **Founder & Developer: Rahul Kumar**
 
 [Live independent workspace](https://bizpilot-ai.krahul70248.workers.dev/) · [Help & contact](https://bizpilot-ai.krahul70248.workers.dev/help) · [Repository implementation guide](v6/README.md)
