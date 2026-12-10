@@ -9,6 +9,22 @@ function realSnapshot(rows,stock,asOf,period=30){
  const inventory=Object.values(stock.items),alerts=inventory.filter(x=>x.quantity<=x.threshold).map(x=>({id:'stock:'+x.product,title:x.product+' · stock at or below threshold',detail:x.quantity+' units recorded; threshold '+x.threshold,quantity:x.quantity,threshold:x.threshold}));
  return {asOf,from,period,recordedDays:days.size,lines:recent.length,orders:orders.size,revenue:recent.length?recent.reduce((a,r)=>a+r.units*r.price,0):null,grossProfit:recent.length?recent.reduce((a,r)=>a+r.units*(r.price-r.cost),0):null,days:Array.from({length:period},(_,i)=>days.get(day(from,i))||{date:day(from,i),revenue:null,grossProfit:null,lines:0}),products:[...products.values()].sort((a,b)=>b.grossProfit-a.grossProfit),baskets,transactions:recent.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,100).map(r=>({date:r.date,orderId:r.order_id,product:r.product,units:r.units,price:r.price,cost:r.cost,revenue:r.units*r.price,grossProfit:r.units*(r.price-r.cost)})),inventory,alerts,movements:stock.movements.slice(-50).reverse(),trackedCount:inventory.length};
 }
+// Compare observed records only; missing days are not treated as zero.
+function smartRiskAlerts(rows,cash,asOf){
+ const alerts=[],start=day(asOf,-6),previous=day(asOf,-13);
+ const current=rows.filter(r=>r.date>=start&&r.date<=asOf),prior=rows.filter(r=>r.date>=previous&&r.date<start);
+ const gross=r=>r.reduce((n,x)=>n+x.units*(x.price-x.cost),0);
+ const cDays=new Set(current.map(r=>r.date)).size,pDays=new Set(prior.map(r=>r.date)).size;
+ if(cDays>=3&&pDays>=3){const c=gross(current)/cDays,p=gross(prior)/pDays;
+ if(p>0&&c<=p*.8){const decline=Math.round((p-c)/p*100);alerts.push({id:'profit-decline',title:'Recorded gross profit per active day declined',detail:decline+'% below the prior 7-day window ('+cDays+' vs '+pDays+' recorded days). Review sales mix and unit costs; incomplete records may affect comparison.',quantity:decline})}}
+ const expenses=cash.filter(x=>x.kind==='out'&&x.date<=asOf);
+ for(const e of expenses.filter(x=>x.date>=start)){
+ const baseline=expenses.filter(x=>x.category===e.category&&x.date<e.date&&x.date>=day(e.date,-90)).map(x=>x.amount).sort((a,b)=>a-b);
+ if(baseline.length<3)continue;const mid=Math.floor(baseline.length/2),median=baseline.length%2?baseline[mid]:(baseline[mid-1]+baseline[mid])/2;
+ if(median>0&&e.amount>=median*3)alerts.push({id:'expense:'+e.id,title:'Unusual '+e.category+' expense',detail:'Recorded ₹'+e.amount.toFixed(2)+' vs prior category median ₹'+median.toFixed(2)+' ('+baseline.length+' entries). Review, not proof of error.',quantity:e.amount});
+ }
+ return alerts;
+}
 function realStockQuantity(v){if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>1e7)throw Error('Enter a valid measured stock quantity');return v}
 // Work in decimal digits for stock movements (kg, litres, metres, etc.).
 // Native binary subtraction can leave 0.19999999999999998 after 0.3 - 0.1.
@@ -20,7 +36,7 @@ function stockArithmetic(a,b,subtract=false){
 }
 async function realApi(path,method,request,env,scope,key){
  const stockKey=scope+'actual_stock.json',asOf=iso(new Date()),stock=await readJSON(env,stockKey,{items:{},movements:[]}),rows=await readRows(env,key);
- if(path==='/api/real/snapshot'&&method==='GET'){const period=Number(new URL(request.url).searchParams.get("days")||30);if(![7,30,90].includes(period))return fail("Choose 7, 30 or 90 days");const snapshot=realSnapshot(rows,stock,asOf,period);const invoices=await readJSON(env,scope+'billing.json',[]);const due=invoices.filter(i=>outstandingInvoice(i)&&i.due<asOf);if(due.length)snapshot.alerts.push({id:'overdue',title:due.length+' overdue invoices',detail:'Review actual unpaid invoices',quantity:due.length});return json(snapshot)}
+ if(path==='/api/real/snapshot'&&method==='GET'){const period=Number(new URL(request.url).searchParams.get("days")||30);if(![7,30,90].includes(period))return fail("Choose 7, 30 or 90 days");const snapshot=realSnapshot(rows,stock,asOf,period);const invoices=await readJSON(env,scope+'billing.json',[]);snapshot.alerts.push(...smartRiskAlerts(rows,await readJSON(env,scope+'cash.json',[]),asOf));const due=invoices.filter(i=>outstandingInvoice(i)&&i.due<asOf);if(due.length)snapshot.alerts.push({id:'overdue',title:due.length+' overdue invoices',detail:'Review actual unpaid invoices',quantity:due.length});return json(snapshot)}
  if(path==='/api/real/stock'&&method==='POST'){
   const b=await body(request),product=shortText(b.product,120),id=JSON.stringify(product),quantity=realStockQuantity(b.quantity),threshold=realStockQuantity(b.threshold),type=b.type;
   if(!['count','receipt','adjustment'].includes(type)||b.confirm!==true)return fail('Confirm measured stock movement');
