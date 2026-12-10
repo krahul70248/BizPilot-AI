@@ -42,5 +42,26 @@ try{
  await webhook('sales-demo','sales');assert.equal(sent.length,1);
  await webhook('stock-demo','stock');assert.match(sent[1].text.body,/Paper: 2 \(low\)/);
  await webhook('due-demo','due');assert.match(sent[2].text.body,/250\.00/);assert.equal(sent.length,3);
+ assert.equal((await DB.prepare("SELECT COUNT(*) AS n FROM integration_operations WHERE kind='whatsapp-assistant' AND status='succeeded'").bind().first()).n,3);
+ env.WHATSAPP_SELF_SERVICE='true';env.WHATSAPP_ASSISTANT_PUBLIC_NUMBER='919888888888';
+ const other='919999999998';
+ const pairing=await call('whatsapp/pair','POST',{phone:sender,consent:true},a);
+ assert.equal((await call('whatsapp/pair','GET',undefined,a)).connected,false);
+ await webhook('pair-wrong-sender',pairing.command,other);
+ assert.equal((await call('whatsapp/pair','GET',undefined,a)).connected,false);
+ await webhook('pair-correct',pairing.command);
+ assert.equal((await call('whatsapp/pair','GET',undefined,a)).connected,true);
+ await webhook('paired-sales','sales');assert.match(sent.at(-1).text.body,/4,200\.00/);
+ await call('whatsapp/pair','POST',{phone:sender,consent:true},'default','another-fictional-owner',409);
+ const cafe=await call('whatsapp/pair','POST',{phone:other,consent:true},b);
+ await webhook('pair-cafe',cafe.command,other);
+ await webhook('cafe-stock','stock',other);assert.match(sent.at(-1).text.body,/No measured stock/);
+ await call('whatsapp/pair','DELETE',undefined,a);
+ const count=sent.length;await webhook('revoked','sales');await webhook('replayed-pair',pairing.command);await webhook('revoked-2','sales');assert.equal(sent.length,count);
+ assert.equal((await call('whatsapp/pair','GET',undefined,b)).connected,true);
+ const stale=await call('whatsapp/pair','POST',{phone:sender,consent:true},a);
+ await DB.prepare("UPDATE business_records SET value=json_set(value,'$.expires',0),revision=revision+1 WHERE key LIKE 'wa-pair:%'").bind().run();
+ await webhook('expired-pair',stale.command);assert.equal((await call('whatsapp/pair','GET',undefined,a)).connected,false);
+ console.log('Self-service pairing: wrong sender, verified phone, separate businesses, cross-account conflict, unlink, replay and expired challenge rejection passed.');
  console.log('Workspace assistant: two isolated businesses, four risk types, signed webhook, sender and phone allowlist, replay protection, exact sales/stock/due and no live network passed.');
 }finally{DB.close?.();rmSync(dir,{recursive:true,force:true})}

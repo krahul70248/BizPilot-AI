@@ -21,7 +21,7 @@ async function liveRazor(env,path,method='GET',data){return providerJson('https:
 function safePayUrl(value){const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname==='rzp.io'||u.hostname.endsWith('.rzp.io')||u.hostname==='razorpay.com'||u.hostname.endsWith('.razorpay.com'))}
 async function integrationApi(path,method,request,env,prefix,business,scope){
  const allowed=integrationAllowed(env,prefix,business);
- if(path==='/api/integrations/status'&&method==='GET')return json({database:env.DB?'D1':'legacy/local',ownerHash:prefix.split('/')[1],businessId:business,authorized:allowed,whatsappAssistant:assistantWhatsAppReady(env)&&env.WHATSAPP_ASSISTANT_OWNER_HASH===prefix.split('/')[1]&&env.WHATSAPP_ASSISTANT_BUSINESS_ID===business,livePayments:allowed&&liveReady(env),whatsapp:allowed&&whatsappReady(env),template:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_NAME:null,language:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_LANGUAGE:null});
+ if(path==='/api/integrations/status'&&method==='GET')return json({database:env.DB?'D1':'legacy/local',ownerHash:prefix.split('/')[1],businessId:business,authorized:allowed,whatsappSelfService:assistantSharedReady(env),whatsappAssistant:assistantLegacyReady(env)&&!assistantSharedReady(env)&&env.WHATSAPP_ASSISTANT_OWNER_HASH===prefix.split('/')[1]&&env.WHATSAPP_ASSISTANT_BUSINESS_ID===business,livePayments:allowed&&liveReady(env),whatsapp:allowed&&whatsappReady(env),template:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_NAME:null,language:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_LANGUAGE:null});
  if(!allowed)return fail('Integration requires explicitly authorized owner and business configuration',403);
  if(path==='/api/integrations/operations'&&method==='GET'){const r=await env.DB.prepare('SELECT request_id,kind,status,result,created_at FROM integration_operations WHERE owner=? AND business=? ORDER BY created_at DESC LIMIT 100').bind(prefix,business).all();return json({operations:r.results.map(x=>({...x,result:x.result?JSON.parse(x.result):null}))})}
  if(path==='/api/integrations/audit'&&method==='GET'){const r=await env.DB.prepare('SELECT action,created_at FROM security_events WHERE owner=? AND business=? ORDER BY created_at DESC LIMIT 100').bind(prefix,business).all();return json({events:r.results})}
@@ -55,8 +55,44 @@ async function integrationApi(path,method,request,env,prefix,business,scope){
 }
 
 // Read-only WhatsApp owner assistant. Explicit single-workspace binding; never sends unsolicited messages.
-function assistantWhatsAppReady(env){
+function assistantLegacyReady(env){
  return !!env.DB&&env.WHATSAPP_ASSISTANT_ENABLED==='true'&&/^[a-f0-9]{64}$/.test(env.WHATSAPP_ASSISTANT_OWNER_HASH||'')&&/^[\w-]{1,64}$/.test(env.WHATSAPP_ASSISTANT_BUSINESS_ID||'')&&/^[1-9]\d{7,14}$/.test(env.WHATSAPP_ASSISTANT_SENDER||'')&&/^\d{5,30}$/.test(env.WHATSAPP_PHONE_NUMBER_ID||'')&&/^v\d{1,2}\.\d$/.test(env.WHATSAPP_API_VERSION||'')&&!!env.WHATSAPP_ACCESS_TOKEN&&!!env.WHATSAPP_APP_SECRET&&!!env.WHATSAPP_VERIFY_TOKEN;
+}
+// Shared platform assistant: no business data is disclosed until the owner proves
+// control of the requested WhatsApp number using a signed inbound pairing command.
+function assistantSharedReady(env){return !!env.DB&&env.WHATSAPP_ASSISTANT_ENABLED==='true'&&env.WHATSAPP_SELF_SERVICE==='true'&&/^[1-9]\d{7,14}$/.test(env.WHATSAPP_ASSISTANT_PUBLIC_NUMBER||'')&&/^\d{5,30}$/.test(env.WHATSAPP_PHONE_NUMBER_ID||'')&&/^v\d{1,2}\.\d$/.test(env.WHATSAPP_API_VERSION||'')&&!!env.WHATSAPP_ACCESS_TOKEN&&!!env.WHATSAPP_APP_SECRET&&!!env.WHATSAPP_VERIFY_TOKEN}
+function assistantWhatsAppReady(env){return assistantSharedReady(env)||assistantLegacyReady(env)}
+async function waLinkKey(env,phone){return 'wa-link:'+await privateFingerprint(env.WHATSAPP_APP_SECRET,'phone:'+phone)}
+async function waPairKey(env,code){return 'wa-pair:'+await privateFingerprint(env.WHATSAPP_APP_SECRET,'pair:'+code)}
+async function waRecord(env,key){const r=await env.DB.prepare('SELECT value FROM business_records WHERE key=?').bind(key).first();return r?JSON.parse(r.value):null}
+async function waWorkspaceLink(env,prefix,business){return await env.DB.prepare("SELECT key FROM business_records WHERE key LIKE 'wa-link:%' AND json_extract(value,'$.owner')=? AND json_extract(value,'$.business')=? LIMIT 1").bind(prefix,business).first()}
+async function whatsappPairApi(path,method,request,env,prefix,business){
+ if(path==='/api/whatsapp/pair'&&method==='GET')return json({configured:assistantSharedReady(env),connected:assistantSharedReady(env)&&!!await waWorkspaceLink(env,prefix,business),publicNumber:assistantSharedReady(env)?env.WHATSAPP_ASSISTANT_PUBLIC_NUMBER:null});
+ if(!assistantSharedReady(env))return fail('Shared WhatsApp assistant not configured',503);
+ if(path==='/api/whatsapp/pair'&&method==='POST'){
+  const b=await body(request);if(b.consent!==true||typeof b.phone!=='string'||! /^[1-9]\d{7,14}$/.test(b.phone))return fail('Enter your WhatsApp number with country code and confirm consent');
+  const phoneKey=await waLinkKey(env,b.phone),existing=await waRecord(env,phoneKey);
+  if(existing&&existing.owner!==prefix)return fail('This number is already connected to another account',409);
+  const code=crypto.randomUUID().replaceAll('-',''),key=await waPairKey(env,code),expires=Date.now()+600000;
+  await env.DB.prepare("DELETE FROM business_records WHERE key LIKE 'wa-pair:%' AND (CAST(json_extract(value,'$.expires') AS INTEGER)<=? OR (json_extract(value,'$.owner')=? AND json_extract(value,'$.business')=?))").bind(Date.now(),prefix,business).run();
+  const created=await env.DB.prepare("INSERT INTO business_records(key,value,revision) SELECT ?,?,1 WHERE (SELECT COUNT(*) FROM business_records WHERE key LIKE 'wa-pair:%' AND json_extract(value,'$.owner')=?)<20").bind(key,JSON.stringify({owner:prefix,business,phoneKey,expires}),prefix).run();
+  if(created.meta.changes!==1)return fail('Too many pending pairing requests',429);
+  return json({command:'LINK '+code,publicNumber:env.WHATSAPP_ASSISTANT_PUBLIC_NUMBER,expiresInSeconds:600});
+ }
+ if(path==='/api/whatsapp/pair'&&method==='DELETE'){
+  await env.DB.prepare("DELETE FROM business_records WHERE (key LIKE 'wa-link:%' OR key LIKE 'wa-pair:%') AND json_extract(value,'$.owner')=? AND json_extract(value,'$.business')=?").bind(prefix,business).run();
+  return json({connected:false});
+ }
+ return fail('Method not allowed',405);
+}
+async function waConsumePair(env,phone,code){
+ const key=await waPairKey(env,code),phoneKey=await waLinkKey(env,phone),pending=await waRecord(env,key);
+ if(!pending||pending.phoneKey!==phoneKey||pending.expires<=Date.now())return null;
+ if(!(await businessList(env,pending.owner)).some(b=>b.id===pending.business))return null;
+ // Atomic claim conditional on the still-valid challenge; a number cannot be reassigned to a different owner.
+ const result=await env.DB.prepare("INSERT INTO business_records(key,value,revision) SELECT ?,?,1 WHERE EXISTS(SELECT 1 FROM business_records WHERE key=? AND CAST(json_extract(value,'$.expires') AS INTEGER)>?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,revision=business_records.revision+1 WHERE json_extract(business_records.value,'$.owner')=json_extract(excluded.value,'$.owner')").bind(phoneKey,JSON.stringify({owner:pending.owner,business:pending.business}),key,Date.now()).run();
+ await env.DB.prepare('DELETE FROM business_records WHERE key=?').bind(key).run();
+ return result.meta.changes===1?pending:null;
 }
 async function whatsappAnswer(env,scope,question,asOf){
  const q=question.trim().toLowerCase(),fmt=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -89,18 +125,24 @@ async function whatsappWebhook(request,env){
  if(!await crypto.subtle.verify('HMAC',key,signature,raw))return fail('Forbidden',403);
  let payload;try{payload=JSON.parse(new TextDecoder().decode(raw))}catch{return fail('Invalid payload')}
  if(payload?.object!=='whatsapp_business_account')return json({received:true});
- const prefix='users/'+env.WHATSAPP_ASSISTANT_OWNER_HASH+'/',business=env.WHATSAPP_ASSISTANT_BUSINESS_ID,scope=prefix+'businesses/'+business+'/';
- if(!(await businessList(env,prefix)).some(b=>b.id===business))return fail('Workspace unavailable',503);
+
  for(const entry of Array.isArray(payload.entry)?payload.entry:[])for(const change of Array.isArray(entry?.changes)?entry.changes:[]){
   const v=change?.value;if(change?.field!=='messages'||v?.metadata?.phone_number_id!==env.WHATSAPP_PHONE_NUMBER_ID)continue;
   for(const m of Array.isArray(v.messages)?v.messages:[]){
-   if(m?.from!==env.WHATSAPP_ASSISTANT_SENDER||m.type!=='text'||typeof m.text?.body!=='string'||m.text.body.length>500||typeof m.id!=='string'||m.id.length>256||!/^\d{10}$/.test(m.timestamp||'')||Math.abs(Date.now()/1000-Number(m.timestamp))>3600)continue;
+   if(!/^[1-9]\d{7,14}$/.test(m?.from||'')||m.type!=='text'||typeof m.text?.body!=='string'||m.text.body.length>500||typeof m.id!=='string'||m.id.length>256||!/^\d{10}$/.test(m.timestamp||'')||Math.abs(Date.now()/1000-Number(m.timestamp))>3600)continue;
+   const pair=/^LINK ([a-f0-9]{32})$/i.exec(m.text.body.trim());
+   if(pair&&assistantSharedReady(env)){await waConsumePair(env,m.from,pair[1].toLowerCase());continue}
+   let link=assistantSharedReady(env)?await waRecord(env,await waLinkKey(env,m.from)):null;
+   if(!link&&!assistantSharedReady(env)&&assistantLegacyReady(env)&&m.from===env.WHATSAPP_ASSISTANT_SENDER)link={owner:'users/'+env.WHATSAPP_ASSISTANT_OWNER_HASH+'/',business:env.WHATSAPP_ASSISTANT_BUSINESS_ID};
+   if(!link)continue;
+   const prefix=link.owner,business=link.business,scope=prefix+'businesses/'+business+'/';
+   if(!(await businessList(env,prefix)).some(b=>b.id===business))continue;
    const fingerprint=await privateFingerprint(env.WHATSAPP_APP_SECRET,m.id),id=fingerprint.slice(0,8)+'-'+fingerprint.slice(8,12)+'-'+fingerprint.slice(12,16)+'-'+fingerprint.slice(16,20)+'-'+fingerprint.slice(20,32);
    const old=await reserveOperation(env,prefix,business,id,'whatsapp-assistant',fingerprint);if(old)continue;
    try{const reply=await whatsappAnswer(env,scope,m.text.body,iso(new Date()));
     const result=await providerJson('https://graph.facebook.com/'+env.WHATSAPP_API_VERSION+'/'+env.WHATSAPP_PHONE_NUMBER_ID+'/messages',{method:'POST',headers:{Authorization:'Bearer '+env.WHATSAPP_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:m.from,type:'text',text:{body:reply},context:{message_id:m.id}})});
     if(!result.messages?.[0]?.id)throw Error('Provider acknowledgement missing');
-    await finishOperation(env,prefix,business,id,'accepted',{accepted:true});
+    await finishOperation(env,prefix,business,id,'succeeded',{accepted:true});
    }catch{await finishOperation(env,prefix,business,id,'failed',{accepted:false})}
   }
  }
