@@ -39,3 +39,16 @@
 @media(max-width:850px){.premium-hero{grid-template-columns:1fr}.hero-copy{padding:0}.welcome-brand small{display:none}.value-band{grid-template-columns:1fr}.welcome-main footer{align-items:flex-start;flex-direction:column}}
 @media(max-width:420px){.welcome-brand{font-size:19px}.nav-signin{padding:8px 12px}.welcome-mark{width:36px;height:36px}.hero-kicker{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.welcome-page *{transition:none!important;scroll-behavior:auto!important}}
+
+/* Public help, available on narrow screens without an account. */
+.help-layout .welcome-brand{gap:12px;flex-wrap:wrap}
+.help-layout .nav-signin{white-space:normal;text-align:center}
+.help-intro{padding:clamp(28px,5vw,56px) 0 20px}
+.help-intro h1{font-size:clamp(30px,5vw,48px);line-height:1.15;margin:0 0 12px}
+.help-intro p{color:#52666c;font-size:16px}
+.help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;margin-bottom:32px}
+.help-grid .help-card{min-width:0;padding:clamp(18px,3vw,28px);overflow-wrap:anywhere}
+.help-card h2{font-size:20px;margin:0 0 12px}
+.help-card p{color:#52666c;line-height:1.65;margin-bottom:12px}
+.help-card a{display:inline-block;font-weight:600;color:#17644b;padding:8px 0;text-decoration:underline}
+.help-layout a:focus-visible{outline:3px solid #17644b;outline-offset:4px}

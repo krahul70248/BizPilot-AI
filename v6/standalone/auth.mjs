@@ -67,6 +67,11 @@ async function handler(r,e){
   const out=new Headers(headers);out.delete('X-Robots-Tag');out.set('Content-Type',robots?'text/plain; charset=utf-8':'application/xml; charset=utf-8');out.set('Cache-Control','public, max-age=3600');return new Response(content,{headers:out});
  }
 
+ // Help is public and must not depend on a session or an identity provider.
+ if(p==='/help'||p==='/help/'){
+  if(!['GET','HEAD'].includes(method))return respond('Method not allowed',405,{'Allow':'GET, HEAD'});
+  return app.fetch(new Request(u.origin+'/help',{method}),e);
+ }
  if(p==='/login'||p==='/auth')return method==='GET'?page(!!c,'',c?.base):respond('Method not allowed',405);
  if(p==='/auth/start'){
   if(method!=='POST'||r.headers.get('Origin')!==u.origin)return respond('Forbidden',403);

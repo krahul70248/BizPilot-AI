@@ -39,7 +39,7 @@ See the [implementation guide](v6/README.md) for local identity, configuration a
 
 Founder contact: [LinkedIn](https://www.linkedin.com/in/rahul-kumar-k70249/) · [WhatsApp](https://wa.me/919006857980) · [Instagram](https://www.instagram.com/next_gennews_hub/). Social icons and responsive footer were verified in the live dashboard and Help page on deployment `34525304`.
 
-Contact the founder and developer at [krahul70248@gmail.com](mailto:krahul70248@gmail.com). The [public help page](https://bizpilot-ai.krahul70248.workers.dev/help) explains login recovery, CSV downloads, payment readiness and privacy. The live authenticated dashboard help link was tested on Cloudflare release `043e190d`. Do not share passwords, payment secrets or customer records by email. The production help route is maintained in the hosted authentication wrapper; the versioned frontend links directly to it.
+Contact the founder and developer at [krahul70248@gmail.com](mailto:krahul70248@gmail.com). The [public help page](https://bizpilot-ai.krahul70248.workers.dev/help) explains login recovery, CSV downloads, payment readiness and privacy. Do not share passwords, payment secrets or customer records by email. The help page is included in the versioned frontend and served by both the application worker and standalone authentication wrapper.
 
 ## Workspace experience review
 

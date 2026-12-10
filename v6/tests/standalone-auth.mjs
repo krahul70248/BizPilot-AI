@@ -8,6 +8,15 @@ const call=(path,options={},e=env)=>worker.fetch(new Request(origin+path,options
 assert.equal((await call('/',{},{})).status,503);
 const guest=await call('/',{},{DB,PUBLIC_ORIGIN:origin});assert.equal(guest.status,200);const guestHtml=await guest.text();assert.match(guestHtml,/guestProfile/);assert.doesNotMatch(guestHtml,/ChatGPT|signin-with-chatgpt/);assert.match(guestHtml,/href="\/login"/);assert.equal((await call('/api/businesses',{},{DB,PUBLIC_ORIGIN:origin})).status,503);
 assert.match(guestHtml,/rel="canonical" href="https:\/\/business.example\/"/);assert.equal(guest.headers.get('x-robots-tag'),null);
+assert.match(guestHtml,/href="\/help"/);
+for(const settings of [env,{DB,PUBLIC_ORIGIN:origin}]){
+ const help=await call('/help',{},settings);
+ assert.equal(help.status,200);assert.match(help.headers.get('content-type'),/text\/html/);
+ assert.equal(help.headers.get('set-cookie'),null);
+ const html=await help.text();assert.match(html,/Help &amp; support/);assert.match(html,/href="\/login"/);
+ const head=await call('/help',{method:'HEAD'},settings);assert.equal(head.status,200);assert.equal(await head.text(),'');
+ assert.equal((await call('/help',{method:'POST'},settings)).status,405);
+}
 const robots=await call('/robots.txt');assert.equal(robots.status,200);assert.match(await robots.text(),/Disallow: \/api\//);assert.equal(robots.headers.get('x-robots-tag'),null);
 const sitemap=await call('/sitemap.xml');assert.match(await sitemap.text(),/<loc>https:\/\/business.example\/<\/loc>/);assert.equal((await call('/login')).headers.get('x-robots-tag'),'noindex, nofollow');
 assert.equal((await call('/api/businesses',{headers:{'oai-authenticated-user-id':'forged'}})).status,401);
@@ -46,7 +55,7 @@ assert.equal((await request('/')).headers.get('x-robots-tag'),'noindex, nofollow
 const signedDashboard=await (await request('/')).text();
 const workspaceHeader=signedDashboard.match(/<header>[\s\S]*?<\/header>/)?.[0];
 assert.ok(workspaceHeader);assert.doesNotMatch(workspaceHeader,/data-view="commerce"|auth\/logout/);
-assert.match(signedDashboard,/data-view="commerce"/);
+assert.match(signedDashboard,/data-view="commerce"/);assert.match(signedDashboard,/href="\/help"/);
 assert.match(signedDashboard,/<footer>[\s\S]*?<form method="post" action="\/auth\/logout"[\s\S]*?<\/form><\/footer>/);
 assert.doesNotMatch(signedDashboard,/action="\/auth\/logout" style="position:fixed/);
 console.log('PASS: payment navigation stays available; sign-out stays in footer, separate from floating assistant');
