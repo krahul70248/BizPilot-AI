@@ -135,3 +135,19 @@ for(let run=0;run<200;run++){
 }
 `,c);
 console.log('PASS: 200 varied scenario and recorded-sales calculation cases');
+
+// CSV inputs must not silently shift columns or normalize invalid calendar dates.
+vm.runInContext(`
+const csvHeader='date,product,units,price,cost,stock,order_id';
+for (const invalid of [
+ '2026-02-30,Pen,1,10,5,9,A',
+ '2026-12-01,Pen,1,10,5,9,A,unexpected',
+ '2026-12-01,Pen,1,10,5,9',
+ '2026-12-01,Pe"n",1,10,5,9,A',
+ '2026-12-01,"Pen"extra,1,10,5,9,A',
+ '2026-12-01,Pen,10000001,10,5,9,A',
+]) { let rejected=false;try{parseCSV(csvHeader+'\\n'+invalid)}catch{rejected=true}if(!rejected)throw Error('CSV accepted invalid input: '+invalid) }
+let duplicateRejected=false;try{parseCSV(csvHeader+',price'+'\\n2026-12-01,Pen,1,10,5,9,A,99')}catch{duplicateRejected=true}if(!duplicateRejected)throw Error('Duplicate header accepted');
+if(parseCSV(csvHeader+'\\r\\n2024-02-29,"Pen, red",1,10,5,9,A')[0].product!=='Pen, red')throw Error('Valid leap day CSV rejected');
+`,c);
+console.log('PASS: CSV dates, column counts, duplicate headers, quoting and numeric bounds');

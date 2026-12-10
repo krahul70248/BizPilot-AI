@@ -4,7 +4,34 @@ const products=[['Rice 5 kg',340,280,18,9],['Cooking oil 1 L',155,119,30,13],['M
 const iso=d=>d.toISOString().slice(0,10), day=(s,k)=>{let d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+k);return iso(d)};
 function demo(industry='Retail'){const rows=[];let end=iso(new Date());const catalog=industry==='Retail'?products:industryCatalog(industry);for(let i=0;i<84;i++){let date=day(end,i-83);catalog.forEach(([product,price,cost,stock,base],j)=>{let units=Math.max(1,Math.round(base*(1+i*.004)*(1+[.18,-.07,.03,-.08,.05,.22,.28][i%7])+Math.sin(i*1.9+j)*2));for(let t=0;t<Math.min(units,5);t++)rows.push({date,product,units:Math.floor(units/Math.min(units,5))+(t<units%Math.min(units,5)?1:0),price,cost,stock,service:['Services','Freelance','Startup','Other'].includes(industry),order_id:date+'-'+t+(j>3?'-b':'')})})}return rows}
 let rows=[], source='empty', view='overview', lead=7, safety=3, chat=[];
-function parseCSV(text){let data=[],line=[],field='',quoted=false;for(let i=0;i<text.length;i++){let c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++}else quoted=!quoted}else if(c===','&&!quoted){line.push(field);field=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;line.push(field);if(line.some(x=>x.trim()))data.push(line);line=[];field=''}else field+=c}if(quoted)throw Error('Unclosed quoted CSV field');line.push(field);if(line.some(x=>x.trim()))data.push(line);let h=(data.shift()||[]).map(x=>x.replace(/^\uFEFF/,'').trim().toLowerCase());let required=['date','product','units','price','cost','stock','order_id'];for(let k of required)if(!h.includes(k))throw Error('Missing column: '+k);if(!data.length||data.length>50000)throw Error('Use 1–50,000 transaction rows.');return data.map((a,i)=>{let o=Object.fromEntries(h.map((k,j)=>[k,(a[j]||'').trim()]));if(!/^\d{4}-\d{2}-\d{2}$/.test(o.date)||!Number.isFinite(Date.parse(o.date))||!o.product||!o.order_id)throw Error('Invalid date, product or order ID on row '+(i+2));for(let k of ['units','price','cost','stock']){if(o[k]===''||!Number.isFinite(+o[k])||+o[k]<0)throw Error('Invalid '+k+' on row '+(i+2));o[k]=+o[k]}if(o.customer_id&&!/^[A-Za-z0-9_-]{1,60}$/.test(o.customer_id))throw Error('Invalid customer code on row '+(i+2));o.service=o.service==='true';return o})}
+function parseCSV(text){
+ text=text.replace(/^\uFEFF/,'');
+ const data=[];let line=[],field='',quoted=false,closed=false;
+ const pushField=()=>{line.push(field);field='';closed=false};
+ const pushRow=()=>{pushField();if(line.some(x=>x.trim()))data.push(line);line=[]};
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else{quoted=false;closed=true}}else field+=c;continue}
+  if(c===','){pushField();continue}
+  if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;pushRow();continue}
+  if(closed)throw Error('Unexpected text after quoted CSV field');
+  if(c==='"'){if(field!=='')throw Error('Unexpected quote in CSV field');quoted=true}else field+=c;
+ }
+ if(quoted)throw Error('Unclosed quoted CSV field');pushRow();
+ const h=(data.shift()||[]).map(x=>x.replace(/^\uFEFF/,'').trim().toLowerCase());
+ const required=['date','product','units','price','cost','stock','order_id'];
+ if(new Set(h).size!==h.length||h.some(k=>!k))throw Error('CSV headers must be unique and non-empty');
+ for(const k of required)if(!h.includes(k))throw Error('Missing column: '+k);
+ if(!data.length||data.length>50000)throw Error('Use 1–50,000 transaction rows.');
+ return data.map((a,i)=>{
+  const row=i+2;if(a.length!==h.length)throw Error('Wrong number of columns on row '+row);
+  const o=Object.fromEntries(h.map((k,j)=>[k,a[j].trim()]));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(o.date)||!Number.isFinite(Date.parse(o.date))||iso(new Date(o.date))!==o.date||!o.product||o.product.length>120||!o.order_id||o.order_id.length>120)throw Error('Invalid date, product or order ID on row '+row);
+  for(const k of ['units','price','cost','stock']){if(o[k]===''||!Number.isFinite(+o[k])||+o[k]<0||+o[k]>1e7)throw Error('Invalid '+k+' on row '+row);o[k]=+o[k]}
+  if(o.customer_id&&!/^[A-Za-z0-9_-]{1,60}$/.test(o.customer_id))throw Error('Invalid customer code on row '+row);
+  o.service=o.service==='true';return o;
+ });
+}
 function fit(y){let n=y.length, mx=(n-1)/2,my=y.reduce((a,b)=>a+b,0)/n,den=y.reduce((a,b,i)=>a+(i-mx)**2,0),slope=den?y.reduce((a,b,i)=>a+(i-mx)*(b-my),0)/den:0;return x=>Math.max(0,my+slope*(x-mx))}
 function forecast(y,h=7){let pred=fit(y),res=Array.from({length:7},(_,d)=>{let a=y.map((v,i)=>i%7===d?v-pred(i):null).filter(v=>v!==null);return a.length>=2?a.reduce((s,x)=>s+x,0)/a.length:0});return Array.from({length:h},(_,i)=>Math.max(0,pred(y.length+i)+res[(y.length+i)%7]))}
 function analyze(){if(!rows.length)return {ds:[],daily:[],hist:[],future:[],last:iso(new Date()),rev:0,profit:0,items:[],baskets:[],orders:0,mae:null,testN:0};let dates=rows.map(r=>r.date).sort(), last=dates.at(-1), first=dates[0], span=Math.round((Date.parse(last)-Date.parse(first))/86400000)+1;if(span>730)throw Error('Date range exceeds 730 days');let ds=Array.from({length:span},(_,i)=>day(first,i)),dmap=new Map(ds.map((d,i)=>[d,i])),daily=ds.map(()=>0),map=new Map(),orders=new Map();for(let r of rows){let i=dmap.get(r.date);daily[i]+=r.units*r.price;let p=map.get(r.product)||{name:r.product,series:ds.map(()=>0),rev:0,profit:0,stock:0,last:'',cost:0};p.series[i]+=r.units;p.service=(p.service??true)&&r.service===true;p.rev+=r.units*r.price;p.profit+=r.units*(r.price-r.cost);if(r.date>=p.last){p.stock=r.stock;p.cost=r.cost;p.last=r.date}map.set(r.product,p);let key=r.date+'|'+r.order_id;let set=orders.get(key)||new Set();set.add(r.product);orders.set(key,set)}let recent=day(last,-29),rr=rows.filter(r=>r.date>=recent),rev=rr.reduce((n,r)=>n+r.units*r.price,0),profit=rr.reduce((n,r)=>n+r.units*(r.price-r.cost),0);let items=[...map.values()].map(p=>{if(p.service)return {...p,rate:0,days:Infinity,reorder:0,status:'Service'};let f=forecast(p.series.slice(-56),lead+safety),rate=f.reduce((s,v)=>s+v,0)/f.length,days=rate?p.stock/rate:Infinity,reorder=Math.max(0,Math.ceil(f.reduce((s,v)=>s+v,0)-p.stock));return {...p,rate,days,reorder,status:days<lead?'Urgent':days<lead+safety?'Watch':'Healthy'}}).sort((a,b)=>a.days-b.days);let pairs=new Map(),counts=new Map();for(let set of orders.values()){let a=[...set].sort();a.forEach(p=>counts.set(p,(counts.get(p)||0)+1));for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){let k=JSON.stringify([a[i],a[j]]);pairs.set(k,(pairs.get(k)||0)+1)}}let baskets=[...pairs.entries()].map(([k,count])=>{let [a,b]=JSON.parse(k);return {a,b,count,support:count/orders.size,lift:count*orders.size/(counts.get(a)*counts.get(b))}}).sort((a,b)=>b.lift-a.lift||b.count-a.count);let hist=daily.slice(-56),future=forecast(hist,14),testN=Math.min(7,Math.floor(hist.length/3)),actual=hist.slice(-testN),pred=testN?forecast(hist.slice(0,-testN),testN):[],mae=testN?actual.reduce((s,v,i)=>s+Math.abs(v-pred[i]),0)/testN:null;return {ds,daily,hist,future,last,rev,profit,items,baskets,orders:orders.size,mae,testN}}
