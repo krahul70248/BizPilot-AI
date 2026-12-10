@@ -34,7 +34,7 @@ try{
   await checkLogo(false);await page.locator('#themeToggle').click();await checkLogo(true);await page.locator('#themeToggle').click();
   console.log('Logo passed in light and dark mode:',width);
   const views=await page.locator('nav button[data-view],aside button[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));
-  if(views.length!==27)failures.push({width,issue:'Expected 27 navigation destinations',actual:views.length});
+  if(views.length!==28)failures.push({width,issue:'Expected 28 navigation destinations',actual:views.length});
   let count=0;
   for(const view of views){
    try{
