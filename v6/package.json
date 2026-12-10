@@ -6,10 +6,11 @@
   "scripts": {
     "build": "bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
-    "test": "npm run build && npm run validate && node tests/backend.mjs && node tests/database.mjs && node tests/analytics.test.cjs && node tests/reliability.mjs && node tests/real.mjs && node tests/providers.mjs && node tests/oauth-gateways.mjs && node tests/standalone-auth.mjs && node tests/load.mjs && node tests/guest.mjs && node tests/owner-journey.mjs && node tests/workspace-assistant.mjs && node tests/business-scenarios.mjs && node tests/cash-watch.mjs && node tests/concurrent-500.mjs",
+    "test": "npm run build && npm run validate && node tests/backend.mjs && node tests/database.mjs && node tests/analytics.test.cjs && node tests/reliability.mjs && node tests/real.mjs && node tests/providers.mjs && node tests/oauth-gateways.mjs && node tests/standalone-auth.mjs && node tests/load.mjs && node tests/guest.mjs && node tests/owner-journey.mjs && node tests/workspace-assistant.mjs && node tests/business-scenarios.mjs && node tests/cash-watch.mjs && node tests/concurrent-500.mjs && node tests/payment-contracts.mjs && node tests/accounting-contracts.mjs && node tests/business-impact.mjs",
     "dev": "npm run build && node scripts/local.mjs",
     "test:load": "npm run build && node tests/load.mjs",
     "test:scale": "npm run build && node tests/scale-recovery.mjs",
-    "test:concurrent": "npm run build && node tests/concurrent-500.mjs"
+    "test:concurrent": "npm run build && node tests/concurrent-500.mjs",
+    "test:contracts": "node tests/payment-contracts.mjs && node tests/accounting-contracts.mjs && node tests/business-impact.mjs"
   }
 }

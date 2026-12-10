@@ -26,3 +26,14 @@ Search Console property and submitted sitemap are established. The public homepa
 
 ## Release decision
 Five CI workflows succeeded on documentation commit 0861b317e9ec3c5b9837255f080457bbe946af6d. Historical local v4 regression suite also passed on 2026-12-09; this does not certify hosted v28. Keep hosted and repository release identifiers distinct. Require actual merchant evidence, independent assessment, recovery drill and legal/privacy review before claiming enterprise production readiness.
+
+## Latest internal release verification (2026-12-11)
+
+- Local SQLite scale and recovery: 100 tenant datasets, 1,000,000 synthetic transaction rows, backup integrity check passed, all 100 tenants restored and unrelated tenant isolation verified. This does not establish production throughput or cloud disaster recovery.
+- Offline payment contracts: five provider fixtures, amount mismatch rejection, tenant isolation, duplicate link rejection and test/live separation. No money moved.
+- Offline accounting connectors: Zoho Books and QuickBooks read-only contract fixtures, redirect rejection, snapshot preservation, Tally consent and revocation. No real provider accounts queried.
+- Business impact tests: nine synthetic industries, observed conversion calculations, authorization and terminal decision states.
+- Payment, accounting and business-impact contracts are now part of the ordinary test suite.
+- Google Search Console reported the homepage as discovered but not indexed; its Security issues report showed no issues detected. This is not an independent security audit or a guarantee of search visibility.
+
+For actual pilot participation, use the voluntary invitation on the homepage. Begin with non-sensitive or synthetic business data. Record explicit consent and actual feedback before claiming adoption or customer outcomes. Merchant settlement requires merchant onboarding and authorized real payment evidence; certification requires a qualified independent assessor.
