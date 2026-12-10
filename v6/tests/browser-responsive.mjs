@@ -88,10 +88,29 @@ try{
    const metrics=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(metrics.scroll>metrics.width+1)failures.push({width,view:'guest '+lang,...metrics});
   }
   await page.locator('#guestLanguage').selectOption('en');
+  await page.getByRole('button',{name:'Edit business profile'}).click();
+  await page.locator('#guestName').fill('Renamed comparison');
+  await page.getByRole('button',{name:'Save profile changes'}).click();
+  assert.equal(await page.locator('#guestRevenue').inputValue(),'1200');
+  assert.equal(await page.locator('#guestExport').isEnabled(),true);
+  await page.getByRole('button',{name:'Edit business profile'}).click();
+  await page.locator('#guestCurrency').selectOption('EUR');
+  assert.equal(await page.locator('#guestBasisWarning').isVisible(),true);
+  assert.equal(await page.locator('#guestResetConsent').getAttribute('required'),'');
+  await page.getByRole('button',{name:'Cancel editing'}).click();
+  assert.equal(await page.locator('#guestRevenue').inputValue(),'1200');
+  assert.match(await page.locator('#guestProfileSummary').innerText(),/USD/);
   await page.locator('#guestPreviousCost').fill('');
   assert.equal(await page.locator('#guestExport').isEnabled(),false);
   await page.getByRole('button',{name:'Analyze my business'}).click();
   assert.match(await result.innerText(),/Enter all three previous-period amounts/);
+  await page.getByRole('button',{name:'Edit business profile'}).click();
+  await page.locator('#guestCurrency').selectOption('EUR');
+  await page.locator('#guestResetConsent').check();
+  await page.getByRole('button',{name:'Save profile changes'}).click();
+  assert.equal(await page.locator('#guestRevenue').inputValue(),'');
+  assert.equal(await page.locator('#guestExport').isEnabled(),false);
+  assert.match(await page.locator('#guestProfileSummary').innerText(),/EUR/);
   // Follow the footer help link instead of assuming the route exists.
   await page.getByRole('link',{name:'Help & support'}).click();
   await page.getByRole('heading',{name:'Help & support',exact:true}).waitFor();

@@ -708,11 +708,27 @@ const guestTranslations={
  "Open email draft": [
   "ईमेल मसौदा खोलें",
   "Abrir borrador de correo"
+ ],
+ "Save profile changes": [
+  "प्रोफ़ाइल बदलाव सहेजें",
+  "Guardar cambios del perfil"
+ ],
+ "Cancel editing": [
+  "संपादन रद्द करें",
+  "Cancelar edición"
+ ],
+ "Changing the currency or business model clears existing figures. This prevents reinterpreting amounts incorrectly.": [
+  "मुद्रा या व्यवसाय मॉडल बदलने पर मौजूदा आंकड़े हटेंगे, ताकि राशियों का गलत अर्थ न निकले।",
+  "Cambiar la moneda o el modelo de negocio elimina las cifras existentes para evitar interpretarlas incorrectamente."
+ ],
+ "Clear figures and continue": [
+  "आंकड़े हटाकर आगे बढ़ें",
+  "Borrar cifras y continuar"
  ]
 };
 const guestTranslate=(text,language)=>guestTranslations[text]?.[language==='hi'?0:language==='es'?1:-1]||text;
 if(typeof document!=='undefined'){
- const g=id=>document.getElementById(id);let report='',profile=null,language='en',translating=false;
+ const g=id=>document.getElementById(id);let report='',profile=null,language='en',translating=false,editing=false;
  const t=text=>guestTranslate(text,language),locale=()=>language==='hi'?'hi-IN':language==='es'?'es-ES':undefined;
  const staticText=[],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let node;while(node=walker.nextNode()){const key=node.nodeValue.trim();if(Object.hasOwn(guestTranslations,key))staticText.push([node,node.nodeValue,key]);}
@@ -723,12 +739,24 @@ if(typeof document!=='undefined'){
   g('guestFocus').textContent=t(focus);g('guestNext').textContent=t(next)+' '+t(profile.size==='Enterprise'?'Review results by department and reporting period.':profile.size==='Medium'?'Compare performance across teams or locations.':'Start with one consistent reporting period.');
   g('guestRevenueLabel').textContent=t(tailored.revenue);g('guestCostLabel').textContent=t(tailored.cost);
  };
- g('guestLanguage').addEventListener('change',()=>{const hadReport=!!report;language=g('guestLanguage').value;document.documentElement.lang=language;document.title=t(originalTitle);for(const [el,key] of aria)el.setAttribute('aria-label',t(key));for(const [n,original,key] of staticText)if(n.isConnected)n.nodeValue=original.replace(key,t(key));for(const [el,key] of placeholders)el.placeholder=t(key);g('guestLanguage').setAttribute('aria-label',t('Language'));applyProfile();if(hadReport){translating=true;try{g('guestForm').requestSubmit();}finally{translating=false;}}else reset();});
+ g('guestLanguage').addEventListener('change',()=>{const hadReport=!!report;language=g('guestLanguage').value;document.documentElement.lang=language;document.title=t(originalTitle);for(const [el,key] of aria)el.setAttribute('aria-label',t(key));for(const [n,original,key] of staticText)if(n.isConnected)n.nodeValue=original.replace(key,t(key));for(const [el,key] of placeholders)el.placeholder=t(key);g('guestLanguage').setAttribute('aria-label',t('Language'));applyProfile();updateEdit();if(hadReport){translating=true;try{g('guestForm').requestSubmit();}finally{translating=false;}}else reset();});
  g('pilotFeedbackForm').addEventListener('submit',event=>{event.preventDefault();const note=g('pilotNote').value.trim();if(!note){g('pilotNote').focus();return;}const body='Topic: '+g('pilotTopic').value+'\n\n'+note;g('pilotDraftText').textContent=body;g('pilotSend').href='mailto:krahul70248@gmail.com?subject='+encodeURIComponent('BizPilot AI product feedback')+'&body='+encodeURIComponent(body);g('pilotDraft').hidden=false;g('pilotSend').focus();});
  g('pilotFeedbackForm').addEventListener('input',()=>{g('pilotDraft').hidden=true;g('pilotDraftText').textContent='';g('pilotSend').href='mailto:krahul70248@gmail.com';});
  const reset=()=>{report='';g('guestExport').disabled=true;g('guestOutput').textContent=t('Enter your figures to calculate your own results.');};
- g('guestProfile').addEventListener('submit',event=>{event.preventDefault();const name=g('guestName').value.trim();if(!name){g('guestName').focus();return;}profile={name,industry:g('guestIndustry').value,size:g('guestSize').value,model:g('guestModel').value,currency:g('guestCurrency').value,description:g('guestDescription').value.trim()};applyProfile();g('guestForm').reset();reset();g('guestSetup').hidden=true;g('guestDashboard').hidden=false;g('guestTitle').setAttribute('tabindex','-1');g('guestTitle').focus();});
- g('guestEdit').addEventListener('click',()=>{g('guestDashboard').hidden=true;g('guestSetup').hidden=false;g('guestName').focus();});
+ const profileFields={name:'guestName',industry:'guestIndustry',size:'guestSize',model:'guestModel',currency:'guestCurrency',description:'guestDescription'};
+ const figuresPresent=()=>[...g('guestForm').querySelectorAll('input')].some(el=>el.value!=='');
+ const basisChanged=()=>!!profile&&(profile.currency!==g('guestCurrency').value||profile.model!==g('guestModel').value);
+ const updateEdit=()=>{g('guestProfileSubmit').textContent=t(editing?'Save profile changes':'Create my workspace');g('guestCancelEdit').hidden=!editing;const warned=editing&&basisChanged()&&figuresPresent();g('guestBasisWarning').hidden=!warned;g('guestResetConsent').required=warned;if(!warned)g('guestResetConsent').checked=false;};
+ const showDashboard=()=>{editing=false;updateEdit();g('guestSetup').hidden=true;g('guestDashboard').hidden=false;g('guestTitle').setAttribute('tabindex','-1');g('guestTitle').focus();};
+ g('guestProfile').addEventListener('input',updateEdit);
+ g('guestProfile').addEventListener('submit',event=>{event.preventDefault();const name=g('guestName').value.trim();if(!name){g('guestName').focus();return;}
+  const changed=basisChanged(),hasFigures=figuresPresent(),hadReport=!!report;if(changed&&hasFigures&&!g('guestResetConsent').checked){g('guestResetConsent').focus();return;}
+  profile=Object.fromEntries(Object.entries(profileFields).map(([key,id])=>[key,g(id).value.trim()]));applyProfile();
+  if(!editing||changed){g('guestForm').reset();reset();}else if(hadReport){translating=true;try{g('guestForm').requestSubmit();}finally{translating=false;}}
+  showDashboard();
+ });
+ g('guestEdit').addEventListener('click',()=>{editing=true;updateEdit();g('guestDashboard').hidden=true;g('guestSetup').hidden=false;g('guestName').focus();});
+ g('guestCancelEdit').addEventListener('click',()=>{for(const [key,id] of Object.entries(profileFields))g(id).value=profile[key];showDashboard();});
  g('guestForm').addEventListener('submit',event=>{
   event.preventDefault();const out=g('guestOutput');out.replaceChildren();report='';g('guestExport').disabled=true;
   try{
