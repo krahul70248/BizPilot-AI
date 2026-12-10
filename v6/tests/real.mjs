@@ -72,3 +72,27 @@ assert.equal((await j('impact','GET',undefined,shoeOwner)).tasks.find(t=>t.id===
 assert.equal((await call('intelligence/outcome','POST',{id:next.id,confirm:true,evidence:'not executed'},shoeOwner)).status,404);
 assert.equal((await j('intelligence','GET',undefined,'other')).decisions.length,0);
 console.log('28.0 Autopilot: concurrent approval, internal task execution, stock outcome, cancellation and isolation passed.');
+
+// A simulation is an explicit owner-reviewed target, never a predicted result.
+const modeledOwner='modeled-target-qa';
+const model=async(percent=100)=>j('intelligence/scenario','POST',{metricId:'stock',reduction:percent},modeledOwner);
+await j('real/stock','POST',movement('Modeled QA',1,5),modeledOwner);
+const first=await model();assert.equal(first.baseline,1);assert.equal(first.remaining,0);assert.equal(first.percent,100);
+assert.equal((await j('intelligence','GET',undefined,modeledOwner)).decisions.length,0);
+assert.equal((await call('intelligence/approve','POST',{metricId:'stock',confirm:true,scenario:{...first,remaining:999}},modeledOwner)).status,409);
+await j('real/stock','POST',movement('Second QA',1,5),modeledOwner);
+assert.equal((await call('intelligence/approve','POST',{metricId:'stock',confirm:true,scenario:first},modeledOwner)).status,409);
+const preview=await model(50);
+const modeled=(await j('intelligence/approve','POST',{metricId:'stock',confirm:true,scenario:preview},modeledOwner)).decision;
+assert.deepEqual(modeled.scenario,{percent:50,modeledReduction:1,target:1});
+assert.equal((await call('intelligence/outcome','POST',{id:modeled.id,confirm:true,evidence:'Synthetic'},'other')).status,404);
+await j('real/stock','POST',movement('Second QA',10,5),modeledOwner);
+const actual=(await j('intelligence/outcome','POST',{id:modeled.id,confirm:true,evidence:'Synthetic stock count'},modeledOwner)).decision;
+assert.equal(actual.targetReview.comparison,'at-or-below-target');assert.equal(actual.targetReview.observed,1);assert.equal(actual.targetReview.coverageChanged,false);
+assert.equal((await j('intelligence','GET',undefined,modeledOwner)).executive.reviewedDecisions.find(x=>x.id===modeled.id).scenario.target,1);
+const second=(await j('intelligence/approve','POST',{metricId:'stock',confirm:true,scenario:await model()},modeledOwner)).decision;
+await j('real/stock','POST',movement('Third QA',10,5),modeledOwner);
+const changed=(await j('intelligence/outcome','POST',{id:second.id,confirm:true,evidence:'Synthetic coverage changed'},modeledOwner)).decision;
+assert.equal(changed.targetReview.comparison,'coverage-changed');
+assert.equal((await j('intelligence','GET',undefined,'other')).decisions.length,0);
+console.log('Scenario target: preview read-only, stale/tampered baseline rejection, linked approval, observed target, coverage warning, isolation passed.');
