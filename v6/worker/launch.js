@@ -8,10 +8,10 @@ function launchMetrics(rows,cash,invoices,tasks,today){
  'Below-cost sales':recent.filter(r=>r.price<r.cost).length,
  'Open actions':tasks.filter(t=>!['Done','Cancelled'].includes(t.status)).length}};
 }
-function importLaunchRows(current,incoming){
+function importLaunchRows(current,incoming,tracked){
  const clean=validate(incoming),signature=r=>JSON.stringify([r.date,r.order_id,r.product,r.units,r.price,r.cost,r.stock,r.customer_id||'',!!r.service]);
  const seen=new Set(current.map(signature)),accepted=[];let duplicates=0;
- for(const r of clean){const k=signature(r);if(seen.has(k)){duplicates++;continue}seen.add(k);accepted.push(r)}
+ for(const r of clean){const k=signature(r);if(seen.has(k)){duplicates++;continue}if(tracked.has(r.order_id)||r.order_id.startsWith('order-'))return {conflict:true};seen.add(k);accepted.push(r)}
  const merged=validate([...current,...accepted]);return {merged,added:accepted.length,duplicates};
 }
 async function launchApi(path,method,request,env,prefix,scope,key,profile){
@@ -32,7 +32,12 @@ async function launchApi(path,method,request,env,prefix,scope,key,profile){
   rule.active=b.active;await env.BUCKET.put(ruleKey,JSON.stringify(rules));return json({rule});
  }
  if(path==='/api/launch/import'&&method==='POST'){
-  const b=await body(request),r=importLaunchRows(rows,b.rows);
+  const b=await body(request),stock=await readJSON(env,scope+'actual_stock.json',{items:{},movements:[]});
+  const tracked=new Set(stock.movements.filter(m=>m.orderId).map(m=>m.orderId));
+  const r=importLaunchRows(rows,b.rows,tracked);
+  // A normal import must not bypass the stock journal or change an internally recorded order.
+  // Exact replays remain harmless; reject the entire mixed batch before writing any record.
+  if(r.conflict)return fail('Import cannot add or modify recorded order rows. Keep the original orders unchanged; use an external order ID for new imported records.',409);
   if(b.confirm===true&&r.added)await env.BUCKET.put(key,JSON.stringify(r.merged));
   return json({added:r.added,duplicates:r.duplicates,total:r.merged.length,saved:b.confirm===true});
  }
