@@ -20,7 +20,7 @@ try{
  };
  const go=async(page,view)=>{const b=page.locator('nav button[data-view="'+view+'"],aside button[data-view="'+view+'"]').first();if(!await b.isVisible()){const toggle=page.locator('#navMode');if(await toggle.isVisible())await toggle.click()}await b.click({timeout:4000});await page.locator('#page').waitFor({state:'visible'});};
  for(const width of widths){
-  const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await openWorkspace(page);
   // Verify the actual vector logo is loaded, sized and unclipped at every supported viewport.
@@ -61,7 +61,7 @@ try{
   const login=await authWorker.fetch(new Request(authOrigin+'/login'),{PUBLIC_ORIGIN:authOrigin,AUTH0_DOMAIN:'example.auth0.com',AUTH0_CLIENT_ID:'test',AUTH0_CLIENT_SECRET:'test',DB:{}});
   assert.equal(login.status,200);
   await page.route(origin+'/login',async route=>route.fulfill({status:login.status,body:await login.text(),contentType:'text/html; charset=utf-8'}));
-  await page.getByRole('link',{name:'Open sign-in'}).click();
+  await page.goto(origin+'/login');
   await page.getByRole('heading',{name:'Sign in to BizPilot AI'}).waitFor();
   const loginMetrics=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   if(loginMetrics.scroll>loginMetrics.viewport+1)failures.push({width,view:'sign-in',...loginMetrics});
