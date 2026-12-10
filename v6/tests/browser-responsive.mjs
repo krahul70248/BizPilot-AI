@@ -50,6 +50,25 @@ try{
   assert.match(await page.locator('#page').innerText(),/5,800/);
   await go(page,'overview');await page.locator('#copilotToggle').click();assert.equal(await page.locator('#copilotPanel').isVisible(),true);await page.locator('#copilotQuestion').fill('What should I do first?');await page.locator('#copilotPanel').getByRole('button',{name:'Ask',exact:true}).click();await page.locator('#copilotClose').click();
   const guest=await page.goto(origin+'/welcome.html');if(guest?.ok()){const mark=page.locator('img.welcome-mark');await mark.waitFor({state:'visible'});await mark.evaluate(e=>e.decode());assert.ok(await mark.evaluate(e=>e.naturalWidth>0&&e.getBoundingClientRect().width>=32));const g=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(g.scroll>g.width+1)failures.push({width,view:'public welcome',...g});}else failures.push({width,view:'public welcome',status:guest?.status()});
+  // Compare two equal periods without persisting a guest record.
+  await page.locator('#guestName').fill('Comparison test');
+  await page.locator('#guestIndustry').selectOption('Retail');
+  await page.locator('#guestSize').selectOption('Small');
+  await page.locator('#guestModel').selectOption('Product sales');
+  await page.locator('#guestCurrency').selectOption('USD');
+  await page.getByRole('button',{name:'Create my workspace'}).click();
+  for(const [id,value] of Object.entries({guestRevenue:'1200',guestCost:'400',guestExpenses:'250',guestPreviousRevenue:'1000',guestPreviousCost:'300',guestPreviousExpenses:'200'}))await page.locator('#'+id).fill(value);
+  await page.getByRole('button',{name:'Analyze my business'}).click();
+  const result=page.locator('#guestOutput');
+  assert.match(await result.innerText(),/Operating result change\s*\+\$50\.00/);
+  assert.match(await result.innerText(),/Direct cost change · effect on result\s*-\$100\.00/);
+  assert.equal(await page.locator('#guestExport').isEnabled(),true);
+  const comparisonWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
+  if(comparisonWidth.scroll>comparisonWidth.width+1)failures.push({width,view:'guest comparison',...comparisonWidth});
+  await page.locator('#guestPreviousCost').fill('');
+  assert.equal(await page.locator('#guestExport').isEnabled(),false);
+  await page.getByRole('button',{name:'Analyze my business'}).click();
+  assert.match(await result.innerText(),/Enter all three previous-period amounts/);
   // Follow the footer help link instead of assuming the route exists.
   await page.getByRole('link',{name:'Help & support'}).click();
   await page.getByRole('heading',{name:'Help & support',exact:true}).waitFor();

@@ -18,3 +18,20 @@ const personalize=context.module.exports.guestPersonalize;assert.equal(personali
 
 const help=await w.fetch(new Request('https://test.invalid/help'),{});assert.equal(help.status,200);assert.match(await help.text(),/Help &amp; support/);
 const head=await w.fetch(new Request('https://test.invalid/help',{method:'HEAD'}),{});assert.equal(head.status,200);assert.equal(await head.text(),'');
+
+const compare=context.module.exports.guestPeriodComparison;
+const current={revenue:1200,cost:400,expenses:250},previous={revenue:1000,cost:300,expenses:200};
+const comparison=compare(current,previous);
+assert.equal(comparison.previousOperating,500);
+assert.equal(comparison.operatingChange,50);
+assert.equal(comparison.contributions.reduce((sum,[,amount])=>sum+amount,0),50);
+assert.equal(comparison.contributions[0][1],200);
+assert.equal(comparison.contributions[1][1],-100);
+assert.equal(comparison.contributions[2][1],-50);
+assert.equal(compare(current,{revenue:null,cost:null,expenses:null}),null);
+assert.throws(()=>compare(current,{revenue:100,cost:null,expenses:0}),/all three/);
+assert.throws(()=>compare(current,{revenue:100,cost:-1,expenses:0}),/valid/);
+assert.equal(compare(current,{revenue:0,cost:0,expenses:0}).marginChange,null);
+assert.equal(compare(previous,current).operatingChange,-50);
+assert.equal(compare(current,current).operatingChange,0);
+console.log('Guest comparison: signed results, reconciliation, blank and partial input, invalid amounts, zero revenue and reversed periods passed.');
