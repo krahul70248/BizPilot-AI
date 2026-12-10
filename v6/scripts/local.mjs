@@ -4,7 +4,7 @@ import {localDatabase} from './sqlite-adapter.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 const worker=(await import('../dist/server/index.js')).default;
-const root=resolve('.local-data');await mkdir(root,{recursive:true});const DB=localDatabase(resolve(root,'business.sqlite'));
+const root=resolve(process.env.BIZPILOT_LOCAL_DATA_DIR||'.local-data');await mkdir(root,{recursive:true});const DB=localDatabase(resolve(root,'business.sqlite'));
 const BUCKET={async get(k){try{const v=await readFile(resolve(root,k),'utf8');return {json:async()=>JSON.parse(v)}}catch(e){if(e.code==='ENOENT')return null;throw e}},async put(k,v){const path=resolve(root,k);await mkdir(dirname(path),{recursive:true});await writeFile(path,v)}};
 const argPort=process.argv.indexOf('--port');const port=Number(argPort>=0?process.argv[argPort+1]:process.env.PORT||8787);
 const server=createServer(async(req,res)=>{try{
