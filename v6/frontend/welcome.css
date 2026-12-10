@@ -47,7 +47,7 @@
 .help-intro h1{font-size:clamp(30px,5vw,48px);line-height:1.15;margin:0 0 12px}
 .help-intro p{color:#52666c;font-size:16px}
 .help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;margin-bottom:32px}
-.help-grid .help-card{min-width:0;padding:clamp(18px,3vw,28px);overflow-wrap:anywhere}
+.help-grid .help-card{grid-row:auto;min-width:0;padding:clamp(18px,3vw,28px);overflow-wrap:anywhere}
 .help-card h2{font-size:20px;margin:0 0 12px}
 .help-card p{color:#52666c;line-height:1.65;margin-bottom:12px}
 .help-card a{display:inline-block;font-weight:600;color:#17644b;padding:8px 0;text-decoration:underline}
