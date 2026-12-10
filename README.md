@@ -8,6 +8,33 @@ Original growth-inspired monogram · Production branding release `6c953bf0`.
 
 [Live independent workspace](https://bizpilot-ai.krahul70248.workers.dev/) · [Help & contact](https://bizpilot-ai.krahul70248.workers.dev/help) · [Repository implementation guide](v6/README.md)
 
+## At a glance
+
+BizPilot AI is an industry-adaptive operating workspace for recording daily business activity, understanding performance and evaluating decisions before taking action. The current versioned implementation is in [`v6/`](v6/).
+
+| Capability | Implementation |
+| --- | --- |
+| Operations | Sales, multi-line orders, inventory movements, CRM and commercial invoicing |
+| Analytics | Recorded revenue, gross profit, stock coverage and purchase patterns; time-window reports |
+| Decision support | Explicit forecast and scenario assumptions, cash movement, break-even and purchase planning |
+| AI | Optional, consent-based Gemini explanations, business briefings and reviewed invoice extraction |
+| Engineering | Cloudflare Workers, transactional D1 storage, Auth0 identity, business-scoped data and automated tests |
+
+### Run the current version locally
+
+Requires Node.js 22.13+ and Git. No production credentials are required for local development and tests.
+
+```bash
+git clone https://github.com/krahul70248/BizPilot-AI.git
+cd BizPilot-AI/v6
+npm test
+npm run dev
+```
+
+See the [implementation guide](v6/README.md) for local identity, configuration and optional integrations. The hosted workspace is authenticated; merchant settlement, provider onboarding and independent security/recovery assessment remain separate launch gates.
+
+[Verification report](v6/docs/production-verification-2026-12-09.md) · [CI workflows](https://github.com/krahul70248/BizPilot-AI/actions) · [Historical release notes](v6/RELEASE_NOTES.md)
+
 ## Support
 
 Founder contact: [LinkedIn](https://www.linkedin.com/in/rahul-kumar-k70249/) · [WhatsApp](https://wa.me/919006857980) · [Instagram](https://www.instagram.com/next_gennews_hub/). Social icons and responsive footer were verified in the live dashboard and Help page on deployment `34525304`.
