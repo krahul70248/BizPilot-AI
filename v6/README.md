@@ -2,6 +2,8 @@
 
 Founder & Developer: Rahul Kumar
 
+[Start here: business owner guide](docs/getting-started-business-owner.md) — onboarding, offline-to-digital workflow, current architecture and staging limitations.
+
 
 [Authorized connections](docs/connectors.md) · [Internal security review](docs/security-review-19.md)
 
