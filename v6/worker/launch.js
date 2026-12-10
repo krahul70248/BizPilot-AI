@@ -102,6 +102,26 @@ async function readinessApi(path,method,request,env,scope,key,profile){
  return null;
 }
 
+// Cash pressure is evidence, not a bank balance, runway forecast, or payment instruction.
+function cashPressureSnapshot(cash,invoices,today){
+ const minor=n=>Math.round(n*100);
+ const period=(from,to)=>{
+  const entries=cash.filter(e=>e.date>=from&&e.date<=to&&['in','out'].includes(e.kind)&&Number.isFinite(e.amount));
+  const incoming=entries.filter(e=>e.kind==='in').reduce((n,e)=>n+minor(e.amount),0);
+  const outgoing=entries.filter(e=>e.kind==='out').reduce((n,e)=>n+minor(e.amount),0);
+  return {from,to,entries:entries.length,recordedDays:new Set(entries.map(e=>e.date)).size,incoming:entries.length?incoming/100:null,outgoing:entries.length?outgoing/100:null,net:entries.length?(incoming-outgoing)/100:null};
+ };
+ const recent=period(day(today,-6),today),previous=period(day(today,-13),day(today,-7)),month=period(day(today,-29),today);
+ const unpaid=invoices.filter(outstandingInvoice),due=unpaid.filter(i=>i.due<today),soon=unpaid.filter(i=>i.due>=today&&i.due<=day(today,6));
+ const receivables={overdueCount:due.length,overdueAmount:due.reduce((n,i)=>n+i.amount,0)/100,dueSoonCount:soon.length,dueSoonAmount:soon.reduce((n,i)=>n+i.amount,0)/100,dueThrough:day(today,6),invoiceRecords:invoices.length};
+ const reasons=[];
+ if(recent.net!==null&&recent.net<0)reasons.push('Recorded cash out exceeded receipts over the last 7 days.');
+ if(month.net!==null&&month.net<0)reasons.push('Recorded cash out exceeded receipts over the last 30 days.');
+ if(due.length)reasons.push('Unpaid invoices are past their recorded due dates.');
+ const status=reasons.length?'review':month.entries?'no-signal':'insufficient-data';
+ return {asOf:today,currency:'INR',status,recent,previous,month,receivables,reasons,notice:'Recorded ledger activity only. Missing days are not verified zero activity. Invoice amounts are not cash received. This is not a bank balance or runway forecast.'};
+}
+
 // Intelligence loop: only recorded values, explicit approvals and observed outcomes.
 function intelligenceSnapshot(rows,cash,invoices,leads,today){
  const from=day(today,-29),recent=rows.filter(r=>r.date>=from&&r.date<=today),ledger=cash.filter(r=>r.date>=from&&r.date<=today),overdue=invoices.filter(i=>outstandingInvoice(i)&&i.due<today);

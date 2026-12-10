@@ -118,11 +118,14 @@ async function handleRequest(request,env){
       const next=list.map(x=>x.id===business?{...x,name,...profileFields(b)}:x);
       await env.BUCKET.put(prefix+'businesses.json',JSON.stringify(next));return json({business:next.find(x=>x.id===business)});
     }
-    if(path==='/api/cash'&&method==='GET')return json({entries:await readJSON(env,scope+'cash.json',[])});
+    if(path==='/api/cash'&&method==='GET'){
+      const [entries,invoices]=await Promise.all([readJSON(env,scope+'cash.json',[]),readJSON(env,scope+'billing.json',[])]);
+      return json({entries,pressure:cashPressureSnapshot(entries,invoices,iso(new Date()))});
+    }
     if(path==='/api/cash'&&method==='POST'){
       const b=cleanCash(await body(request)),entries=await readJSON(env,scope+'cash.json',[]);
       if(entries.length>=5000)return fail('Ledger limit reached; export before continuing');
-      entries.push(b);await env.BUCKET.put(scope+'cash.json',JSON.stringify(entries));return json({entry:b});
+      entries.push(b);const invoices=await readJSON(env,scope+'billing.json',[]);await env.BUCKET.put(scope+'cash.json',JSON.stringify(entries));return json({entry:b,pressure:cashPressureSnapshot(entries,invoices,iso(new Date()))});
     }
     if(path==='/api/payments'&&method==='GET')return json({configured:(!env.DB||integrationAllowed(env,prefix,business))&&paymentReady(env),mode:'test',links:await readJSON(env,scope+'payments.json',[])});
     if(path==='/api/payments'&&method==='POST'){
