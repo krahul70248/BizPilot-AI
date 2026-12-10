@@ -1,4 +1,22 @@
 // Actual transaction reporting and stock movement journal. No synthetic records.
+// Observed customer cohorts across two equal adjacent windows. No identity data emitted.
+function recordedCustomerCohorts(rows,asOf,period){
+ const currentFrom=day(asOf,1-period),priorFrom=day(currentFrom,-period);
+ const windows={current:{lines:0,coded:0,customers:new Set(),days:new Set()},prior:{lines:0,coded:0,customers:new Set(),days:new Set()}};
+ for(const r of rows){
+  if(r.date<priorFrom||r.date>asOf)continue;
+  const w=r.date>=currentFrom?windows.current:windows.prior;
+  w.lines++;w.days.add(r.date);if(r.customer_id){w.coded++;w.customers.add(r.customer_id)}
+ }
+ const {current,prior}=windows;
+ const returning=[...prior.customers].filter(id=>current.customers.has(id)).length;
+ const summarize=w=>({lines:w.lines,codedLines:w.coded,customers:w.customers.size,recordedDays:w.days.size});
+ const comparable=prior.customers.size>0&&current.coded>0;
+ return {currentFrom,priorFrom,priorTo:day(currentFrom,-1),asOf,current:summarize(current),prior:summarize(prior),
+  returning:comparable?returning:null,notObservedAgain:comparable?prior.customers.size-returning:null,
+  observedReturnRate:comparable?100*returning/prior.customers.size:null};
+}
+
 function realSnapshot(rows,stock,asOf,period=30){
  const from=day(asOf,1-period),recent=rows.filter(r=>r.date>=from&&r.date<=asOf),days=new Map(),products=new Map(),orders=new Map();
  for(const r of recent){const d=days.get(r.date)||{date:r.date,revenue:0,grossProfit:0,lines:0};d.revenue+=r.units*r.price;d.grossProfit+=r.units*(r.price-r.cost);d.lines++;days.set(r.date,d);
@@ -7,7 +25,7 @@ function realSnapshot(rows,stock,asOf,period=30){
  const counts=new Map(),pairs=new Map();for(const set of orders.values()){const a=[...set].sort();for(const x of a)counts.set(x,(counts.get(x)||0)+1);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const k=JSON.stringify([a[i],a[j]]);pairs.set(k,(pairs.get(k)||0)+1)}}
  const baskets=[...pairs].map(([k,count])=>{const [a,b]=JSON.parse(k);return {a,b,count,support:count/orders.size,lift:count*orders.size/(counts.get(a)*counts.get(b))}}).sort((a,b)=>b.count-a.count||b.lift-a.lift).slice(0,30);
  const inventory=Object.values(stock.items),alerts=inventory.filter(x=>x.quantity<=x.threshold).map(x=>({id:'stock:'+x.product,title:x.product+' · stock at or below threshold',detail:x.quantity+' units recorded; threshold '+x.threshold,quantity:x.quantity,threshold:x.threshold}));
- return {asOf,from,period,recordedDays:days.size,lines:recent.length,orders:orders.size,revenue:recent.length?recent.reduce((a,r)=>a+r.units*r.price,0):null,grossProfit:recent.length?recent.reduce((a,r)=>a+r.units*(r.price-r.cost),0):null,days:Array.from({length:period},(_,i)=>days.get(day(from,i))||{date:day(from,i),revenue:null,grossProfit:null,lines:0}),products:[...products.values()].sort((a,b)=>b.grossProfit-a.grossProfit),baskets,transactions:recent.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,100).map(r=>({date:r.date,orderId:r.order_id,product:r.product,units:r.units,price:r.price,cost:r.cost,revenue:r.units*r.price,grossProfit:r.units*(r.price-r.cost)})),inventory,alerts,movements:stock.movements.slice(-50).reverse(),trackedCount:inventory.length};
+ return {asOf,from,period,customerCohorts:recordedCustomerCohorts(rows,asOf,period),recordedDays:days.size,lines:recent.length,orders:orders.size,revenue:recent.length?recent.reduce((a,r)=>a+r.units*r.price,0):null,grossProfit:recent.length?recent.reduce((a,r)=>a+r.units*(r.price-r.cost),0):null,days:Array.from({length:period},(_,i)=>days.get(day(from,i))||{date:day(from,i),revenue:null,grossProfit:null,lines:0}),products:[...products.values()].sort((a,b)=>b.grossProfit-a.grossProfit),baskets,transactions:recent.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,100).map(r=>({date:r.date,orderId:r.order_id,product:r.product,units:r.units,price:r.price,cost:r.cost,revenue:r.units*r.price,grossProfit:r.units*(r.price-r.cost)})),inventory,alerts,movements:stock.movements.slice(-50).reverse(),trackedCount:inventory.length};
 }
 // Compare observed records only; missing days are not treated as zero.
 function smartRiskAlerts(rows,cash,asOf){
