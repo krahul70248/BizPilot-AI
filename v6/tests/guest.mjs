@@ -35,3 +35,5 @@ assert.equal(compare(current,{revenue:0,cost:0,expenses:0}).marginChange,null);
 assert.equal(compare(previous,current).operatingChange,-50);
 assert.equal(compare(current,current).operatingChange,0);
 console.log('Guest comparison: signed results, reconciliation, blank and partial input, invalid amounts, zero revenue and reversed periods passed.');
+
+const translate=context.module.exports.guestTranslate;assert.equal(translate('Operating result change','hi'),'परिचालन परिणाम में बदलाव');assert.equal(translate('Operating result change','es'),'Cambio en resultado operativo');assert.equal(translate('Operating result change','en'),'Operating result change');assert.equal(translate('My own business','es'),'My own business');
