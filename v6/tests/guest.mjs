@@ -37,3 +37,13 @@ assert.equal(compare(current,current).operatingChange,0);
 console.log('Guest comparison: signed results, reconciliation, blank and partial input, invalid amounts, zero revenue and reversed periods passed.');
 
 const translate=context.module.exports.guestTranslate;assert.equal(translate('Operating result change','hi'),'परिचालन परिणाम में बदलाव');assert.equal(translate('Operating result change','es'),'Cambio en resultado operativo');assert.equal(translate('Operating result change','en'),'Operating result change');assert.equal(translate('My own business','es'),'My own business');
+
+const priority=context.module.exports.guestPriority;
+const loss=calc({revenue:120000,cost:80000,expenses:45000,cash:15000});
+const deterioration=compare({revenue:120000,cost:80000,expenses:45000},{revenue:100000,cost:60000,expenses:30000});
+assert.equal(loss.operating,-5000);assert.equal(deterioration.operatingChange,-15000);
+assert.equal(priority(loss,deterioration,120000).label,'Direct cost change');
+assert.equal(priority(loss,deterioration,120000).amount,-20000);
+assert.match(priority(loss,null,120000).action,/overhead/);
+assert.match(priority(result,null,1000).action,/next reporting period/);
+console.log('Guest result priority: operating loss, deterioration and adverse contribution verified.');

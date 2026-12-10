@@ -110,3 +110,18 @@
 .pilot-invite{margin-top:32px;overflow-wrap:anywhere}
 .pilot-invite .welcome-example{margin-top:10px}
 @media(max-width:520px){.welcome-brand:has(.guest-language) .guest-language{order:5;width:100%;justify-content:flex-end}.guest-language select{min-width:110px}}
+
+/* Decision-first results: semantics and color work together, never color alone. */
+.guest-summary{border:1px solid #dbe7e1;background:#f0f7f3;border-radius:16px;padding:20px;margin:12px 0 16px;overflow-wrap:anywhere}
+.guest-summary h3,.guest-advice h3{font-size:14px;margin:0 0 8px;font-weight:700;letter-spacing:0}
+.guest-summary>strong{display:block;font-size:clamp(24px,3.4vw,40px);line-height:1.15;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.guest-summary[data-tone=loss]{background:#fff3f1;border-color:#edc5c0;color:#952d23}
+.guest-summary[data-tone=profit]{background:#eaf7ee;border-color:#b8ddc8;color:#15623b}
+.guest-metric[data-tone=loss] strong{color:#952d23}
+.guest-metric[data-tone=profit] strong{color:#15623b}
+.guest-advice{border-left:3px solid #26795d;padding:10px 14px;background:#f7faf7;margin:0 0 12px;border-radius:0 10px 10px 0}
+.guest-advice p{font-size:14px;line-height:1.5;margin:0}
+.guest-advice p+p{margin-top:6px}
+.guest-advice .guest-evidence{font-weight:650;color:#355b4a}
+#guestResultHeading:focus-visible{outline:2px solid #26795d;outline-offset:5px;border-radius:4px}
+.guest-workspace{align-items:start}

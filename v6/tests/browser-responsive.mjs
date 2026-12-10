@@ -73,6 +73,8 @@ try{
   assert.match(await result.innerText(),/Operating result change\s*\+\$50\.00/);
   assert.match(await result.innerText(),/Direct cost change · effect on result\s*-\$100\.00/);
   assert.equal(await page.locator('#guestExport').isEnabled(),true);
+  assert.equal(await page.locator('.guest-summary').getAttribute('data-tone'),'profit');
+  assert.match(await page.locator('.guest-advice').innerText(),/Direct cost change/);
   const comparisonWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
   if(comparisonWidth.scroll>comparisonWidth.width+1)failures.push({width,view:'guest comparison',...comparisonWidth});
   for(const [lang,label] of [['es','Cambio en resultado operativo'],['hi','परिचालन परिणाम में बदलाव']]){
