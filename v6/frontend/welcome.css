@@ -92,3 +92,14 @@
 .bp-auth a:focus-visible,.bp-auth button:focus-visible{outline:3px solid #08765a;outline-offset:4px}
 @media(max-width:760px){.bp-auth-grid{grid-template-columns:minmax(0,1fr);gap:20px}.bp-auth-card{grid-row:1}.bp-auth-story{padding:28px}.bp-auth-story h1{font-size:34px}.bp-auth-header{margin-bottom:20px}.bp-auth-footer{margin-top:24px}}
 @media(max-width:380px){.bp-auth-shell{padding:14px}.bp-auth-card{padding:20px}.bp-auth-story{padding:22px}.bp-auth-brand{font-size:19px}.bp-auth-header>a:last-child{font-size:13px}}
+
+.guest-comparison{min-width:0;border:1px solid #d3e1d9;border-radius:12px;padding:14px;display:grid;gap:12px;margin:8px 0;background:#f6faf7}
+.guest-comparison legend{font-size:14px;font-weight:700;color:#17382d;padding:0 6px}
+.guest-comparison p{font-size:13px;line-height:1.5;color:#536761;margin:0}
+/* Keep guest comparison content within its grid tracks, including long labels. */
+.guest-workspace{grid-template-columns:repeat(2,minmax(0,1fr))}
+.guest-workspace .welcome-login,.guest-form label,.guest-metric>*{min-width:0;overflow-wrap:anywhere}
+.guest-comparison{grid-column:1/-1;grid-template-columns:minmax(0,1fr)}
+.guest-comparison legend{max-width:100%;overflow-wrap:anywhere}
+#guestDashboard .guest-intro h1{overflow-wrap:anywhere}
+@media(max-width:740px){.guest-workspace,.guest-form{grid-template-columns:minmax(0,1fr)}}
