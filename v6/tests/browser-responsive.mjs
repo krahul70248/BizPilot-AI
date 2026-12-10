@@ -141,6 +141,9 @@ try{
  const cashSaved=p.waitForResponse(r=>r.url().endsWith('/api/cash')&&r.request().method()==='POST');
  await p.locator('#cashForm button[type=submit]').click();assert.ok((await cashSaved).ok());
  await p.getByRole('row').filter({hasText:'DEMO supplier receipt'}).waitFor();
+ await p.getByRole('heading',{name:'Cash pressure watch'}).waitFor();
+ assert.match(await p.locator('.cash-watch').innerText(),/Review cash pressure/);
+ assert.match(await p.locator('.cash-watch').innerText(),/not a bank balance or runway forecast/);
  const ledgerDownload=p.waitForEvent('download');
  await p.locator('#cashExport').click();assert.match((await ledgerDownload).suggestedFilename(),/\.csv$/);
  // Intentionally delay a read so it completes while the owner is typing.
