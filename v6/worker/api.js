@@ -96,6 +96,7 @@ async function handleRequest(request,env){
     const business=businessId(request.headers.get('x-business-id')||'default');
     const profile=(await businessList(env,prefix)).find(b=>b.id===business);if(!profile)return fail('Business not found',404);
     const scope=prefix+'businesses/'+business+'/',key=scope+'dataset.json';
+    if(path.startsWith('/api/books/'))return await booksApi(path,method,request,env,scope);
     if(path==='/api/whatsapp/pair')return whatsappPairApi(path,method,request,env,prefix,business);
     if(path.startsWith('/api/gateways/')){const response=await gatewayApi19(path,method,request,env,scope,prefix,business);return response||fail('Not found',404)}
     if(path.startsWith('/api/oauth/')){const response=await oauthApi19(path,method,request,env,scope,prefix,business);return response||fail('Not found',404)}
