@@ -15,3 +15,6 @@ const DB=localDatabase();try{const api=await w.fetch(new Request('https://test.i
 console.log('Guest analysis: actual input math, empty revenue, negative result, invalid input, public asset and protected records passed.');
 
 const personalize=context.module.exports.guestPersonalize;assert.equal(personalize({industry:'Manufacturing',model:'Product sales',size:'Enterprise'}).cost,'Cost of goods sold');assert.match(personalize({industry:'Services',model:'Services / projects',size:'Small'}).focus,/project margins/);assert.match(personalize({industry:'Startup',model:'Subscription',size:'Medium'}).next,/teams or locations/);
+
+const help=await w.fetch(new Request('https://test.invalid/help'),{});assert.equal(help.status,200);assert.match(await help.text(),/Help &amp; support/);
+const head=await w.fetch(new Request('https://test.invalid/help',{method:'HEAD'}),{});assert.equal(head.status,200);assert.equal(await head.text(),'');

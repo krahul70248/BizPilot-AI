@@ -49,6 +49,12 @@ try{
   assert.match(await page.locator('#page').innerText(),/5,800/);
   await go(page,'overview');await page.locator('#copilotToggle').click();assert.equal(await page.locator('#copilotPanel').isVisible(),true);await page.locator('#copilotQuestion').fill('What should I do first?');await page.locator('#copilotPanel').getByRole('button',{name:'Ask',exact:true}).click();await page.locator('#copilotClose').click();
   const guest=await page.goto(origin+'/welcome.html');if(guest?.ok()){const mark=page.locator('img.welcome-mark');await mark.waitFor({state:'visible'});await mark.evaluate(e=>e.decode());assert.ok(await mark.evaluate(e=>e.naturalWidth>0&&e.getBoundingClientRect().width>=32));const g=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(g.scroll>g.width+1)failures.push({width,view:'public welcome',...g});}else failures.push({width,view:'public welcome',status:guest?.status()});
+  // Follow the footer help link instead of assuming the route exists.
+  await page.getByRole('link',{name:'Help & support'}).click();
+  await page.getByRole('heading',{name:'Help & support',exact:true}).waitFor();
+  const helpMetrics=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
+  if(helpMetrics.scroll>helpMetrics.width+1)failures.push({width,view:'help',...helpMetrics});
+  assert.equal(await page.getByRole('link',{name:'Open sign-in'}).getAttribute('href'),'/login');
   if(errors.length)failures.push({width,pageErrors:errors.slice(0,10)});
   report.push({width,views:views.length,visibleButtons:count});console.log('Viewport result:',JSON.stringify(report.at(-1)), 'failures so far:',JSON.stringify(failures));await page.close();
  }
