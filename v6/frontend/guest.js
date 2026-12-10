@@ -13,6 +13,14 @@ const guestPeriodComparison=(current,previous)=>{
   contributions:[['Revenue change',current.revenue-previous.revenue],['Direct cost change',previous.cost-current.cost],['Operating expense change',previous.expenses-current.expenses]],
   marginChange:now.margin===null||before.margin===null?null:now.margin-before.margin};
 };
+// Choose an evidence-based priority without claiming the underlying cause.
+const guestPriority=(result,comparison,revenue)=>{
+ const adverse=comparison?.contributions.filter(([,amount])=>amount<0).reduce((worst,item)=>!worst||item[1]<worst[1]?item:worst,null);
+ if(adverse)return {label:adverse[0],amount:adverse[1],action:adverse[0]==='Revenue change'?'Review sales volume and pricing before changing spending.':adverse[0]==='Direct cost change'?'Review unit costs, supplier prices and product mix.':'Review recurring expenses and identify avoidable overhead.'};
+ if(result.operating<0)return {action:'Review direct costs and overhead before committing to additional spending.'};
+ if(revenue===0)return {action:'Record revenue for a meaningful margin analysis.'};
+ return {action:'Compare this result with the next reporting period to measure progress.'};
+};
 const guestIndustryFocus={
  Retail:['Review product margins, stock turnover and reorder timing.','Track sales and inventory regularly.'],
  Restaurant:['Review ingredient costs, food waste and order profitability.','Track daily orders and ingredient consumption.'],
@@ -612,11 +620,51 @@ const guestTranslations={
  "BizPilot AI | Business performance, cash flow and inventory": [
   "BizPilot AI | व्यवसाय प्रदर्शन, नकदी प्रवाह और इन्वेंट्री",
   "BizPilot AI | Rendimiento empresarial, flujo de caja e inventario"
+ ],
+ "Operating loss": [
+  "परिचालन घाटा",
+  "Pérdida operativa"
+ ],
+ "Operating profit": [
+  "परिचालन लाभ",
+  "Beneficio operativo"
+ ],
+ "Operating break-even": [
+  "परिचालन संतुलन",
+  "Equilibrio operativo"
+ ],
+ "Priority to investigate": [
+  "जाँच की प्राथमिकता",
+  "Prioridad de revisión"
+ ],
+ "Largest adverse contribution": [
+  "सबसे बड़ा नकारात्मक योगदान",
+  "Mayor contribución negativa"
+ ],
+ "Review sales volume and pricing before changing spending.": [
+  "खर्च बदलने से पहले बिक्री की मात्रा और मूल्य की समीक्षा करें।",
+  "Revisa el volumen de ventas y los precios antes de cambiar los gastos."
+ ],
+ "Review unit costs, supplier prices and product mix.": [
+  "इकाई लागत, आपूर्तिकर्ता कीमतें और उत्पाद मिश्रण की समीक्षा करें।",
+  "Revisa los costes unitarios, precios de proveedores y mezcla de productos."
+ ],
+ "Review recurring expenses and identify avoidable overhead.": [
+  "नियमित खर्चों की समीक्षा करें और टाले जा सकने वाले खर्च पहचानें।",
+  "Revisa los gastos recurrentes e identifica costes evitables."
+ ],
+ "Review direct costs and overhead before committing to additional spending.": [
+  "अतिरिक्त खर्च करने से पहले प्रत्यक्ष लागत और अन्य खर्चों की समीक्षा करें।",
+  "Revisa los costes directos y gastos generales antes de asumir gastos adicionales."
+ ],
+ "View all figures": [
+  "सभी आंकड़े देखें",
+  "Ver todas las cifras"
  ]
 };
 const guestTranslate=(text,language)=>guestTranslations[text]?.[language==='hi'?0:language==='es'?1:-1]||text;
 if(typeof document!=='undefined'){
- const g=id=>document.getElementById(id);let report='',profile=null,language='en';
+ const g=id=>document.getElementById(id);let report='',profile=null,language='en',translating=false;
  const t=text=>guestTranslate(text,language),locale=()=>language==='hi'?'hi-IN':language==='es'?'es-ES':undefined;
  const staticText=[],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let node;while(node=walker.nextNode()){const key=node.nodeValue.trim();if(Object.hasOwn(guestTranslations,key))staticText.push([node,node.nodeValue,key]);}
@@ -627,7 +675,7 @@ if(typeof document!=='undefined'){
   g('guestFocus').textContent=t(focus);g('guestNext').textContent=t(next)+' '+t(profile.size==='Enterprise'?'Review results by department and reporting period.':profile.size==='Medium'?'Compare performance across teams or locations.':'Start with one consistent reporting period.');
   g('guestRevenueLabel').textContent=t(tailored.revenue);g('guestCostLabel').textContent=t(tailored.cost);
  };
- g('guestLanguage').addEventListener('change',()=>{const hadReport=!!report;language=g('guestLanguage').value;document.documentElement.lang=language;document.title=t(originalTitle);for(const [el,key] of aria)el.setAttribute('aria-label',t(key));for(const [n,original,key] of staticText)if(n.isConnected)n.nodeValue=original.replace(key,t(key));for(const [el,key] of placeholders)el.placeholder=t(key);g('guestLanguage').setAttribute('aria-label',t('Language'));applyProfile();if(hadReport)g('guestForm').requestSubmit();else reset();});
+ g('guestLanguage').addEventListener('change',()=>{const hadReport=!!report;language=g('guestLanguage').value;document.documentElement.lang=language;document.title=t(originalTitle);for(const [el,key] of aria)el.setAttribute('aria-label',t(key));for(const [n,original,key] of staticText)if(n.isConnected)n.nodeValue=original.replace(key,t(key));for(const [el,key] of placeholders)el.placeholder=t(key);g('guestLanguage').setAttribute('aria-label',t('Language'));applyProfile();if(hadReport){translating=true;try{g('guestForm').requestSubmit();}finally{translating=false;}}else reset();});
  const reset=()=>{report='';g('guestExport').disabled=true;g('guestOutput').textContent=t('Enter your figures to calculate your own results.');};
  g('guestProfile').addEventListener('submit',event=>{event.preventDefault();const name=g('guestName').value.trim();if(!name){g('guestName').focus();return;}profile={name,industry:g('guestIndustry').value,size:g('guestSize').value,model:g('guestModel').value,currency:g('guestCurrency').value,description:g('guestDescription').value.trim()};applyProfile();g('guestForm').reset();reset();g('guestSetup').hidden=true;g('guestDashboard').hidden=false;g('guestTitle').setAttribute('tabindex','-1');g('guestTitle').focus();});
  g('guestEdit').addEventListener('click',()=>{g('guestDashboard').hidden=true;g('guestSetup').hidden=false;g('guestName').focus();});
@@ -637,17 +685,24 @@ if(typeof document!=='undefined'){
    const value=id=>g(id).value===''?null:Number(g(id).value),revenue=value('guestRevenue'),cost=value('guestCost'),expenses=value('guestExpenses'),cash=value('guestCash'),currency=profile.currency;
    if([revenue,cost,expenses].includes(null))throw Error('Enter revenue, direct costs and operating expenses.');
    const result=guestCalculation({revenue,cost,expenses,cash}),comparison=guestPeriodComparison({revenue,cost,expenses},{revenue:value('guestPreviousRevenue'),cost:value('guestPreviousCost'),expenses:value('guestPreviousExpenses')}),money=x=>new Intl.NumberFormat(locale(),{style:'currency',currency}).format(x);
+   const priority=guestPriority(result,comparison,revenue),state=result.operating<0?'Operating loss':result.operating>0?'Operating profit':'Operating break-even';
+   const summary=document.createElement('section');summary.className='guest-summary';summary.dataset.tone=result.operating<0?'loss':result.operating>0?'profit':'neutral';
+   const heading=document.createElement('h3');heading.textContent=t(state);
+   const headline=document.createElement('strong');headline.textContent=money(result.operating);
+   const advice=document.createElement('div');advice.className='guest-advice';const adviceTitle=document.createElement('h3');adviceTitle.textContent=t('Priority to investigate');advice.append(adviceTitle);
+   if(priority.label){const evidence=document.createElement('p');evidence.className='guest-evidence';evidence.textContent=t('Largest adverse contribution')+': '+t(priority.label)+' · '+money(priority.amount);advice.append(evidence);}
+   const action=document.createElement('p');action.textContent=t(priority.action);advice.append(action);summary.append(heading,headline);out.append(summary,advice);
    const metrics=[['Revenue',money(revenue)],['Gross profit',money(result.gross)],['Operating result',money(result.operating)],['Gross margin',result.margin===null?'Not available':new Intl.NumberFormat(locale(),{minimumFractionDigits:2,maximumFractionDigits:2}).format(result.margin)+'%'],['Available cash',cash===null?'Not entered':money(cash)]];
    if(comparison){
     const signed=x=>(x>0?'+':'')+money(x);
     metrics.push(['Previous operating result',money(comparison.previousOperating)],['Operating result change',signed(comparison.operatingChange)],...comparison.contributions.map(([label,x])=>[label+' · effect on result',signed(x)]),['Gross margin change',comparison.marginChange===null?'Not available':(comparison.marginChange>0?'+':'')+new Intl.NumberFormat(locale(),{minimumFractionDigits:2,maximumFractionDigits:2}).format(comparison.marginChange)+' pp']);
    }
-   for(const [label,value] of metrics){const row=document.createElement('div');row.className='guest-metric';const name=document.createElement('span');name.textContent=t(label);const number=document.createElement('strong');number.textContent=t(value);row.append(name,number);out.append(row);}
+   for(const [label,value] of metrics){const row=document.createElement('div');row.className='guest-metric';if(comparison&&label==='Operating result change')row.dataset.tone=comparison.operatingChange<0?'loss':comparison.operatingChange>0?'profit':'neutral';const name=document.createElement('span');name.textContent=t(label);const number=document.createElement('strong');number.textContent=t(value);row.append(name,number);out.append(row);}
    const note=comparison?'Changes in revenue, direct costs and operating expenses reconcile to the change in operating result, before rounding. This comparison describes the entered amounts, not why they changed.':result.operating<0?'Operating costs exceed revenue. Review direct costs and overhead before committing to additional spending.':revenue===0?'Record revenue for a meaningful margin analysis.':'Compare this result with the next reporting period to measure progress.';
-   const p=document.createElement('p');p.textContent=t(note);out.append(p);report=[t('BizPilot AI | Business analysis'),t('Business')+': '+profile.name,t('Industry')+': '+t(profile.industry),t('Business size')+': '+t(profile.size),t('Model')+': '+t(profile.model),t('Currency')+': '+currency,...metrics.map(([k,v])=>t(k)+': '+t(v)),t(note),t('Indicative result based on entered figures; not audited.')].join('\n');g('guestExport').disabled=false;
+   const p=document.createElement('p');p.textContent=t(note);out.append(p);report=[t('BizPilot AI | Business analysis'),t('Business')+': '+profile.name,t('Industry')+': '+t(profile.industry),t('Business size')+': '+t(profile.size),t('Model')+': '+t(profile.model),t('Currency')+': '+currency,...metrics.map(([k,v])=>t(k)+': '+t(v)),t('Priority to investigate')+': '+t(priority.action),...(priority.label?[t('Largest adverse contribution')+': '+t(priority.label)+' · '+money(priority.amount)]:[]),t(note),t('Indicative result based on entered figures; not audited.')].join('\n');g('guestExport').disabled=false;if(!translating&&window.matchMedia('(max-width:740px)').matches){const resultHeading=g('guestResultHeading');resultHeading.focus();}
   }catch(error){out.textContent=t(error.message);}
  });
  g('guestForm').addEventListener('input',()=>{report='';g('guestExport').disabled=true;g('guestOutput').textContent=t('Figures changed. Analyze again to refresh results.');});
  g('guestExport').addEventListener('click',()=>{if(!report)return;const url=URL.createObjectURL(new Blob([report],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='bizpilot-analysis.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 }
-if(typeof module!=='undefined')module.exports={guestCalculation,guestPersonalize,guestPeriodComparison,guestTranslate};
+if(typeof module!=='undefined')module.exports={guestCalculation,guestPersonalize,guestPeriodComparison,guestTranslate,guestPriority};
