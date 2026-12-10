@@ -195,6 +195,17 @@ try{
  await p.getByRole('row').filter({hasText:'DEMO supplier receipt'}).waitFor();
  await go(p,'crm');await leadRow.waitFor();assert.equal(await leadRow.locator('select').inputValue(),'Won');
  console.log('Browser owner workflow: profile, invalid expense, cash record + CSV, CRM stage, invoice, refresh persistence.');
+ // Close the loop: simulate the recorded cash risk, explicitly approve the modeled target, and see it persisted.
+ await go(p,'launch');await p.locator('#engineMetric13').waitFor();
+ await p.locator('#engineMetric13').selectOption('cash');await p.locator('#enginePercent13').fill('50');
+ await p.locator('#engineScenarioForm13 button').click();
+ const approve=p.getByRole('button',{name:'Approve modeled target',exact:true});await approve.waitFor();
+ p.once('dialog',dialog=>dialog.accept());
+ const approvedTarget=p.waitForResponse(r=>r.url().endsWith('/api/intelligence/approve')&&r.request().method()==='POST');
+ await approve.click();const targetResponse=await approvedTarget;assert.ok(targetResponse.ok());
+ const targetDecision=(await targetResponse.json()).decision;assert.equal(targetDecision.scenario.percent,50);
+ await p.locator('#engineMeasure').getByText('Modeled target:',{exact:false}).waitFor();
+ console.log('Browser modeled decision target approved and shown in journal.');
  await p.close();
  console.log('Responsive browser audit:',JSON.stringify({report,failures},null,2));
  assert.equal(failures.length,0,'Responsive/browser failures must be corrected');
