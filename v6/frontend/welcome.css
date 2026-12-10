@@ -146,3 +146,4 @@
 .guest-edit-warning p{margin:0 0 10px;font-size:13px;line-height:1.5;color:inherit}
 .guest-edit-warning label{display:flex;align-items:center;gap:10px}
 #guestResetConsent{width:18px;height:18px;flex:none;accent-color:#155f50}
+.guest-currency-note{font-size:13px!important;line-height:1.5!important;padding:10px 12px;background:#edf5f0;border-radius:9px;color:#355b4a!important}
