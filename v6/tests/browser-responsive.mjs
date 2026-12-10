@@ -55,6 +55,12 @@ try{
   assert.match(await page.locator('#page').innerText(),/5,800/);
   await go(page,'overview');await page.locator('#copilotToggle').click();assert.equal(await page.locator('#copilotPanel').isVisible(),true);await page.locator('#copilotQuestion').fill('What should I do first?');await page.locator('#copilotPanel').getByRole('button',{name:'Ask',exact:true}).click();await page.locator('#copilotClose').click();
   const guest=await page.goto(origin+'/welcome.html');if(guest?.ok()){const mark=page.locator('img.welcome-mark');await mark.waitFor({state:'visible'});await mark.evaluate(e=>e.decode());assert.ok(await mark.evaluate(e=>e.naturalWidth>0&&e.getBoundingClientRect().width>=32));const g=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(g.scroll>g.width+1)failures.push({width,view:'public welcome',...g});}else failures.push({width,view:'public welcome',status:guest?.status()});
+  await page.locator('#pilotTopic').selectOption('Accessibility');
+  await page.locator('#pilotNote').fill('Synthetic feedback & keyboard navigation');
+  await page.getByRole('button',{name:'Prepare feedback draft'}).click();
+  assert.match(await page.locator('#pilotDraftText').innerText(),/Synthetic feedback & keyboard navigation/);
+  assert.match(await page.locator('#pilotSend').getAttribute('href'),/Synthetic%20feedback%20%26%20keyboard/);
+  await page.locator('#pilotNote').fill('');assert.equal(await page.locator('#pilotDraft').isVisible(),false);
   // Compare two equal periods without persisting a guest record.
   await page.locator('#guestName').fill('Comparison test');
   await page.locator('#guestIndustry').selectOption('Retail');

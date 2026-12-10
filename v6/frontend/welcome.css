@@ -125,3 +125,17 @@
 .guest-advice .guest-evidence{font-weight:650;color:#355b4a}
 #guestResultHeading:focus-visible{outline:2px solid #26795d;outline-offset:5px;border-radius:4px}
 .guest-workspace{align-items:start}
+
+/* Optional feedback channel, with explicit preview and no automatic submission. */
+.pilot-invite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.pilot-copy{min-width:0}
+.pilot-form{display:grid;gap:12px;background:#f5f9f6;border:1px solid #dce7df;border-radius:16px;padding:clamp(16px,3vw,26px);min-width:0}
+.pilot-form h3{color:#17382d;font-size:20px;margin:0}
+.pilot-form p{font-size:14px;margin:0;line-height:1.55}
+.pilot-form label{display:grid;gap:6px;font-weight:650;font-size:14px}
+.pilot-form select,.pilot-form textarea{font:inherit;color:#17382d;background:white;width:100%;min-width:0;box-sizing:border-box;border:1px solid #baccc1;border-radius:9px;padding:11px}
+.pilot-form textarea{resize:vertical;min-height:90px}
+.pilot-form .welcome-signin{margin:0;border:0;cursor:pointer;justify-content:center}
+.pilot-form select:focus-visible,.pilot-form textarea:focus-visible,.pilot-form button:focus-visible,.pilot-form a:focus-visible{outline:3px solid #26795d;outline-offset:3px}
+#pilotDraftText{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:white;border:1px solid #dce7df;padding:12px;border-radius:8px}
+@media(max-width:740px){.pilot-invite{grid-template-columns:minmax(0,1fr)}}

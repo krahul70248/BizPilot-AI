@@ -660,6 +660,54 @@ const guestTranslations={
  "View all figures": [
   "सभी आंकड़े देखें",
   "Ver todas las cifras"
+ ],
+ "BUILD WITH US": [
+  "हमारे साथ बनाएं",
+  "CONSTRUYE CON NOSOTROS"
+ ],
+ "Share product feedback": [
+  "उत्पाद पर प्रतिक्रिया दें",
+  "Comparte tus comentarios"
+ ],
+ "Prepare an email draft for the founder. Nothing is sent automatically.": [
+  "संस्थापक के लिए ईमेल का मसौदा बनाएं। कुछ भी स्वतः नहीं भेजा जाता।",
+  "Prepara un borrador de correo para el fundador. No se envía nada automáticamente."
+ ],
+ "Feedback topic": [
+  "प्रतिक्रिया का विषय",
+  "Tema de los comentarios"
+ ],
+ "Onboarding": [
+  "शुरुआत",
+  "Incorporación"
+ ],
+ "Accessibility": [
+  "सुगम्यता",
+  "Accesibilidad"
+ ],
+ "Integration request": [
+  "एकीकरण अनुरोध",
+  "Solicitud de integración"
+ ],
+ "What could work better?": [
+  "क्या बेहतर हो सकता है?",
+  "¿Qué podría funcionar mejor?"
+ ],
+ "Describe the workflow or difficulty": [
+  "कार्यप्रवाह या कठिनाई बताएं",
+  "Describe el flujo de trabajo o la dificultad"
+ ],
+ "Prepare feedback draft": [
+  "प्रतिक्रिया का मसौदा बनाएं",
+  "Preparar borrador"
+ ],
+ "Review the draft before sending it from your email app.": [
+  "अपने ईमेल ऐप से भेजने से पहले मसौदे की समीक्षा करें।",
+  "Revisa el borrador antes de enviarlo desde tu aplicación de correo."
+ ],
+ "Open email draft": [
+  "ईमेल मसौदा खोलें",
+  "Abrir borrador de correo"
  ]
 };
 const guestTranslate=(text,language)=>guestTranslations[text]?.[language==='hi'?0:language==='es'?1:-1]||text;
@@ -676,6 +724,8 @@ if(typeof document!=='undefined'){
   g('guestRevenueLabel').textContent=t(tailored.revenue);g('guestCostLabel').textContent=t(tailored.cost);
  };
  g('guestLanguage').addEventListener('change',()=>{const hadReport=!!report;language=g('guestLanguage').value;document.documentElement.lang=language;document.title=t(originalTitle);for(const [el,key] of aria)el.setAttribute('aria-label',t(key));for(const [n,original,key] of staticText)if(n.isConnected)n.nodeValue=original.replace(key,t(key));for(const [el,key] of placeholders)el.placeholder=t(key);g('guestLanguage').setAttribute('aria-label',t('Language'));applyProfile();if(hadReport){translating=true;try{g('guestForm').requestSubmit();}finally{translating=false;}}else reset();});
+ g('pilotFeedbackForm').addEventListener('submit',event=>{event.preventDefault();const note=g('pilotNote').value.trim();if(!note){g('pilotNote').focus();return;}const body='Topic: '+g('pilotTopic').value+'\n\n'+note;g('pilotDraftText').textContent=body;g('pilotSend').href='mailto:krahul70248@gmail.com?subject='+encodeURIComponent('BizPilot AI product feedback')+'&body='+encodeURIComponent(body);g('pilotDraft').hidden=false;g('pilotSend').focus();});
+ g('pilotFeedbackForm').addEventListener('input',()=>{g('pilotDraft').hidden=true;g('pilotDraftText').textContent='';g('pilotSend').href='mailto:krahul70248@gmail.com';});
  const reset=()=>{report='';g('guestExport').disabled=true;g('guestOutput').textContent=t('Enter your figures to calculate your own results.');};
  g('guestProfile').addEventListener('submit',event=>{event.preventDefault();const name=g('guestName').value.trim();if(!name){g('guestName').focus();return;}profile={name,industry:g('guestIndustry').value,size:g('guestSize').value,model:g('guestModel').value,currency:g('guestCurrency').value,description:g('guestDescription').value.trim()};applyProfile();g('guestForm').reset();reset();g('guestSetup').hidden=true;g('guestDashboard').hidden=false;g('guestTitle').setAttribute('tabindex','-1');g('guestTitle').focus();});
  g('guestEdit').addEventListener('click',()=>{g('guestDashboard').hidden=true;g('guestSetup').hidden=false;g('guestName').focus();});
