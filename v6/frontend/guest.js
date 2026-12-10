@@ -1,16 +1,26 @@
-const guestCalculation=({revenue,cost,expenses,cash})=>{
- if(![revenue,cost,expenses,...(cash===null?[]:[cash])].every(x=>Number.isFinite(x)&&x>=0&&x<=1e12))throw Error('Enter valid non-negative amounts.');
- return {gross:revenue-cost,operating:revenue-cost-expenses,margin:revenue>0?(revenue-cost)/revenue*100:null,cash};
+// Explicit currency units avoid floating-point false losses and inconsistent rounding.
+const guestMoneyUnits=(value,currency='USD')=>{
+ if(!Number.isFinite(value)||value<0||value>1e12)throw Error('Enter valid non-negative amounts.');
+ const digits=new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits;
+ const parts=String(value).split('.');
+ if(!/^\d+$/.test(parts[0])||(parts[1]!==undefined&&(!/^\d+$/.test(parts[1])||parts[1].length>digits)))throw Error('Enter amounts using the selected currency’s supported decimal precision.');
+ return Number(parts[0])*10**digits+Number((parts[1]||'').padEnd(digits,'0'));
 };
-// Signed contributions reconcile exactly in concept to the change in operating result.
-// These are arithmetic differences, not inferred causes or predictions.
-const guestPeriodComparison=(current,previous)=>{
+const guestCalculation=({revenue,cost,expenses,cash},currency='USD')=>{
+ const factor=10**new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits;
+ const r=guestMoneyUnits(revenue,currency),c=guestMoneyUnits(cost,currency),e=guestMoneyUnits(expenses,currency),a=cash===null?null:guestMoneyUnits(cash,currency);
+ return {gross:(r-c)/factor,operating:(r-c-e)/factor,margin:r>0?(r-c)/r*100:null,cash:a===null?null:a/factor};
+};
+// Contributions are differences in exact minor units, not inferred causes.
+const guestPeriodComparison=(current,previous,currency='USD')=>{
  const inputs=[previous.revenue,previous.cost,previous.expenses];
  if(inputs.every(x=>x===null))return null;
  if(inputs.some(x=>x===null))throw Error('Enter all three previous-period amounts, or leave them all blank.');
- const now=guestCalculation({...current,cash:null}),before=guestCalculation({...previous,cash:null});
- return {previousOperating:before.operating,operatingChange:now.operating-before.operating,
-  contributions:[['Revenue change',current.revenue-previous.revenue],['Direct cost change',previous.cost-current.cost],['Operating expense change',previous.expenses-current.expenses]],
+ const factor=10**new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits;
+ const now=guestCalculation({...current,cash:null},currency),before=guestCalculation({...previous,cash:null},currency);
+ const r=guestMoneyUnits(current.revenue,currency)-guestMoneyUnits(previous.revenue,currency),c=guestMoneyUnits(previous.cost,currency)-guestMoneyUnits(current.cost,currency),e=guestMoneyUnits(previous.expenses,currency)-guestMoneyUnits(current.expenses,currency);
+ return {previousOperating:before.operating,operatingChange:(r+c+e)/factor,
+  contributions:[['Revenue change',r/factor],['Direct cost change',c/factor],['Operating expense change',e/factor]],
   marginChange:now.margin===null||before.margin===null?null:now.margin-before.margin};
 };
 // Choose an evidence-based priority without claiming the underlying cause.
@@ -724,6 +734,14 @@ const guestTranslations={
  "Clear figures and continue": [
   "आंकड़े हटाकर आगे बढ़ें",
   "Borrar cifras y continuar"
+ ],
+ "Enter amounts using the selected currency’s supported decimal precision.": [
+  "चुनी गई मुद्रा की समर्थित दशमलव सीमा में राशियाँ दर्ज करें।",
+  "Introduce importes con la precisión decimal admitida por la moneda seleccionada."
+ ],
+ "Enter amounts in the selected currency; use whole units for JPY.": [
+  "चुनी गई मुद्रा में राशियाँ दर्ज करें; JPY के लिए पूर्ण इकाइयाँ प्रयोग करें।",
+  "Introduce importes en la moneda seleccionada; usa unidades enteras para JPY."
  ]
 };
 const guestTranslate=(text,language)=>guestTranslations[text]?.[language==='hi'?0:language==='es'?1:-1]||text;
@@ -762,7 +780,7 @@ if(typeof document!=='undefined'){
   try{
    const value=id=>g(id).value===''?null:Number(g(id).value),revenue=value('guestRevenue'),cost=value('guestCost'),expenses=value('guestExpenses'),cash=value('guestCash'),currency=profile.currency;
    if([revenue,cost,expenses].includes(null))throw Error('Enter revenue, direct costs and operating expenses.');
-   const result=guestCalculation({revenue,cost,expenses,cash}),comparison=guestPeriodComparison({revenue,cost,expenses},{revenue:value('guestPreviousRevenue'),cost:value('guestPreviousCost'),expenses:value('guestPreviousExpenses')}),money=x=>new Intl.NumberFormat(locale(),{style:'currency',currency}).format(x);
+   const result=guestCalculation({revenue,cost,expenses,cash},currency),comparison=guestPeriodComparison({revenue,cost,expenses},{revenue:value('guestPreviousRevenue'),cost:value('guestPreviousCost'),expenses:value('guestPreviousExpenses')},currency),money=x=>new Intl.NumberFormat(locale(),{style:'currency',currency}).format(x);
    const priority=guestPriority(result,comparison,revenue),state=result.operating<0?'Operating loss':result.operating>0?'Operating profit':'Operating break-even';
    const summary=document.createElement('section');summary.className='guest-summary';summary.dataset.tone=result.operating<0?'loss':result.operating>0?'profit':'neutral';
    const heading=document.createElement('h3');heading.textContent=t(state);

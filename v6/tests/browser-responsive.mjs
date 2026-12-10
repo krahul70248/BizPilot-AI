@@ -111,6 +111,14 @@ try{
   assert.equal(await page.locator('#guestRevenue').inputValue(),'');
   assert.equal(await page.locator('#guestExport').isEnabled(),false);
   assert.match(await page.locator('#guestProfileSummary').innerText(),/EUR/);
+  for(const [id,value] of Object.entries({guestRevenue:'0.3',guestCost:'0.1',guestExpenses:'0.2'}))await page.locator('#'+id).fill(value);
+  await page.getByRole('button',{name:'Analyze my business'}).click();
+  assert.equal(await page.locator('.guest-summary').getAttribute('data-tone'),'neutral');
+  assert.match(await page.locator('.guest-summary').innerText(),/Operating break-even/);
+  await page.locator('#guestRevenue').fill('0.301');
+  await page.getByRole('button',{name:'Analyze my business'}).click();
+  assert.match(await page.locator('#guestOutput').innerText(),/decimal precision/);
+  assert.equal(await page.locator('#guestExport').isEnabled(),false);
   // Follow the footer help link instead of assuming the route exists.
   await page.getByRole('link',{name:'Help & support'}).click();
   await page.getByRole('heading',{name:'Help & support',exact:true}).waitFor();

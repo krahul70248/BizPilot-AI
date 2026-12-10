@@ -47,3 +47,12 @@ assert.equal(priority(loss,deterioration,120000).amount,-20000);
 assert.match(priority(loss,null,120000).action,/overhead/);
 assert.match(priority(result,null,1000).action,/next reporting period/);
 console.log('Guest result priority: operating loss, deterioration and adverse contribution verified.');
+
+assert.equal(calc({revenue:0.3,cost:0.1,expenses:0.2,cash:null}).operating,0);
+assert.equal(calc({revenue:0.3,cost:0.1,expenses:0.2,cash:null}).gross,0.2);
+assert.equal(calc({revenue:1e12,cost:999999999999.99,expenses:0,cash:null}).operating,0.01);
+assert.throws(()=>calc({revenue:0.001,cost:0,expenses:0,cash:null},'USD'),/decimal precision/);
+assert.throws(()=>calc({revenue:1.5,cost:0,expenses:0,cash:null},'JPY'),/decimal precision/);
+assert.equal(calc({revenue:100,cost:30,expenses:70,cash:0},'JPY').operating,0);
+assert.equal(compare({revenue:0.3,cost:0.1,expenses:0.2},{revenue:0.1,cost:0,expenses:0.1}).operatingChange,0);
+console.log('Exact minor units: break-even, large amounts, fractional-currency rejection, JPY and period reconciliation passed.');
