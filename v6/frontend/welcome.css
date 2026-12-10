@@ -52,3 +52,43 @@
 .help-card p{color:#52666c;line-height:1.65;margin-bottom:12px}
 .help-card a{display:inline-block;font-weight:600;color:#17644b;padding:8px 0;text-decoration:underline}
 .help-layout a:focus-visible{outline:3px solid #17644b;outline-offset:4px}
+
+/* Dedicated sign-in experience; isolated from guest and workspace layouts. */
+.bp-auth{background:#f3f6f3;color:#17382d;display:block;min-height:100vh}
+.bp-auth-shell{max-width:1200px;width:100%;margin:auto;padding:clamp(18px,4vw,48px);min-height:100vh;display:flex;flex-direction:column}
+.bp-auth-header,.bp-auth-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.bp-auth-header{margin-bottom:clamp(24px,5vw,64px)}
+.bp-auth-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#17382d;font-size:22px;font-weight:650}
+.bp-auth-brand img{width:40px;height:40px;flex:none;object-fit:contain}
+.bp-auth-brand b{color:#08765a}
+.bp-auth-header>a:last-child,.bp-auth-footer a,.bp-auth-card-footer a{color:#11654d;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.bp-auth-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:clamp(24px,6vw,80px);flex:1}
+.bp-auth-story{min-width:0;background:#103b30;border-radius:28px;color:#f8fbf9;padding:clamp(28px,5vw,60px);position:relative;overflow:hidden}
+.bp-auth-kicker{display:block;color:#a9e1cf;letter-spacing:.12em;font-size:11px;font-weight:700;line-height:1.6}
+.bp-auth-story h1{font-size:clamp(32px,4.8vw,56px);line-height:1.08;letter-spacing:-.045em;margin:24px 0 18px;color:inherit;overflow-wrap:break-word}
+.bp-auth-story>p{color:#d2e8df;font-size:17px;line-height:1.6;margin:0}
+.bp-auth-features{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:17px}
+.bp-auth-features li{display:flex;align-items:center;gap:14px;border-top:1px solid #396357;padding-top:17px;min-width:0}
+.bp-auth-feature-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:10px;background:#2b5c4e;color:#d5f5e8;font-size:12px;font-weight:700}
+.bp-auth-features strong,.bp-auth-features li div>span{display:block;line-height:1.5}
+.bp-auth-features li div>span{color:#c6dfd4;font-size:13px;margin-top:3px}
+.bp-auth-card{min-width:0;background:#fff;border:1px solid #dbe5dd;border-radius:24px;padding:clamp(24px,4vw,44px);box-shadow:0 20px 55px #173b3610}
+.bp-auth-card-label{color:#176b52;font-size:11px;font-weight:750;letter-spacing:.1em}
+.bp-auth-card h2{font-size:clamp(26px,3vw,34px);line-height:1.2;color:#17382d;letter-spacing:-.035em;margin:14px 0 12px}
+.bp-auth-card>p{color:#536761;font-size:15px;line-height:1.55;margin:0 0 22px}
+.bp-auth-form{display:grid;gap:12px}
+.bp-auth-form button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;padding:12px 16px;border-radius:10px;font-family:inherit;font-size:15px;font-weight:650;cursor:pointer;white-space:normal;text-align:center}
+.bp-auth-primary{border:1px solid #14634f;background:#14634f;color:#fff}
+.bp-auth-primary:hover{background:#104d3d}
+.bp-auth-secondary,.bp-auth-create{border:1px solid #b7cbbf;background:#fff;color:#17382d}
+.bp-auth-secondary:hover,.bp-auth-create:hover{background:#edf4ef}
+.bp-auth-google{font-size:18px;color:#4285f4;font-weight:800}
+.bp-auth-divider{display:flex;align-items:center;gap:12px;color:#536761;font-size:13px;margin:8px 0 0;text-align:center}
+.bp-auth-divider:before,.bp-auth-divider:after{content:"";height:1px;background:#dbe5dd;flex:1}
+.bp-auth-card .bp-auth-recovery{font-size:13px;margin:20px 0 0}
+.bp-auth-card [role="alert"]{background:#fff5e6;border:1px solid #dbbd86;padding:12px;border-radius:8px;color:#654719}
+.bp-auth-card-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border-top:1px solid #dbe5dd;margin-top:20px;padding-top:16px;color:#536761;font-size:12px}
+.bp-auth-footer{color:#536761;font-size:12px;margin:32px 0 0;padding-top:20px;border-top:1px solid #dbe5dd}
+.bp-auth a:focus-visible,.bp-auth button:focus-visible{outline:3px solid #08765a;outline-offset:4px}
+@media(max-width:760px){.bp-auth-grid{grid-template-columns:minmax(0,1fr);gap:20px}.bp-auth-card{grid-row:1}.bp-auth-story{padding:28px}.bp-auth-story h1{font-size:34px}.bp-auth-header{margin-bottom:20px}.bp-auth-footer{margin-top:24px}}
+@media(max-width:380px){.bp-auth-shell{padding:14px}.bp-auth-card{padding:20px}.bp-auth-story{padding:22px}.bp-auth-brand{font-size:19px}.bp-auth-header>a:last-child{font-size:13px}}

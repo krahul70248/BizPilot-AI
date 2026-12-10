@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
+import authWorker from '../standalone/auth.mjs';
 const origin='http://127.0.0.1:8787';
 const child=spawn(process.execPath,['scripts/local.mjs','--port','8787'],{stdio:'inherit',env:{...process.env,GEMINI_API_KEY:'',RAZORPAY_KEY_ID:'',RAZORPAY_KEY_SECRET:''}});
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
@@ -19,7 +20,7 @@ try{
  };
  const go=async(page,view)=>{const b=page.locator('nav button[data-view="'+view+'"],aside button[data-view="'+view+'"]').first();if(!await b.isVisible()){const toggle=page.locator('#navMode');if(await toggle.isVisible())await toggle.click()}await b.click({timeout:4000});await page.locator('#page').waitFor({state:'visible'});};
  for(const width of widths){
-  const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await openWorkspace(page);
   // Verify the actual vector logo is loaded, sized and unclipped at every supported viewport.
@@ -55,6 +56,20 @@ try{
   const helpMetrics=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
   if(helpMetrics.scroll>helpMetrics.width+1)failures.push({width,view:'help',...helpMetrics});
   assert.equal(await page.getByRole('link',{name:'Open sign-in'}).getAttribute('href'),'/login');
+  // Render the actual authentication wrapper with fake configuration; no identity provider calls.
+  const authOrigin='https://example.invalid';
+  const login=await authWorker.fetch(new Request(authOrigin+'/login'),{PUBLIC_ORIGIN:authOrigin,AUTH0_DOMAIN:'example.auth0.com',AUTH0_CLIENT_ID:'test',AUTH0_CLIENT_SECRET:'test',DB:{}});
+  assert.equal(login.status,200);
+  await page.route(origin+'/login',async route=>route.fulfill({status:login.status,body:await login.text(),contentType:'text/html; charset=utf-8'}));
+  await page.goto(origin+'/login');
+  await page.getByRole('heading',{name:'Sign in to BizPilot AI'}).waitFor();
+  const loginMetrics=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  if(loginMetrics.scroll>loginMetrics.viewport+1)failures.push({width,view:'sign-in',...loginMetrics});
+  for(const method of ['login','google','signup']){
+    const action=page.locator('form[action="/auth/start"] button[value="'+method+'"]');
+    assert.ok(await action.isVisible()&&await action.isEnabled());
+    assert.ok((await action.boundingBox()).height>=44);
+  }
   if(errors.length)failures.push({width,pageErrors:errors.slice(0,10)});
   report.push({width,views:views.length,visibleButtons:count});console.log('Viewport result:',JSON.stringify(report.at(-1)), 'failures so far:',JSON.stringify(failures));await page.close();
  }
