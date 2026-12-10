@@ -103,3 +103,10 @@
 .guest-comparison legend{max-width:100%;overflow-wrap:anywhere}
 #guestDashboard .guest-intro h1{overflow-wrap:anywhere}
 @media(max-width:740px){.guest-workspace,.guest-form{grid-template-columns:minmax(0,1fr)}}
+
+.guest-language{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;flex:none;color:#17382d}
+.guest-language select{font:inherit;min-height:42px;border:1px solid #b9cbc2;background:white;border-radius:8px;color:#17382d;padding:6px;max-width:125px}
+.welcome-brand:has(.guest-language){flex-wrap:wrap}
+.pilot-invite{margin-top:32px;overflow-wrap:anywhere}
+.pilot-invite .welcome-example{margin-top:10px}
+@media(max-width:520px){.welcome-brand:has(.guest-language) .guest-language{order:5;width:100%;justify-content:flex-end}.guest-language select{min-width:110px}}

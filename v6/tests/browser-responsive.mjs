@@ -61,6 +61,11 @@ try{
   await page.locator('#guestSize').selectOption('Small');
   await page.locator('#guestModel').selectOption('Product sales');
   await page.locator('#guestCurrency').selectOption('USD');
+  await page.locator('#guestLanguage').selectOption('es');
+  assert.equal(await page.locator('html').getAttribute('lang'),'es');
+  assert.equal(await page.locator('#guestIndustry').inputValue(),'Retail');
+  await page.getByRole('button',{name:'Crear mi espacio'}).waitFor();
+  await page.locator('#guestLanguage').selectOption('en');
   await page.getByRole('button',{name:'Create my workspace'}).click();
   for(const [id,value] of Object.entries({guestRevenue:'1200',guestCost:'400',guestExpenses:'250',guestPreviousRevenue:'1000',guestPreviousCost:'300',guestPreviousExpenses:'200'}))await page.locator('#'+id).fill(value);
   await page.getByRole('button',{name:'Analyze my business'}).click();
@@ -70,6 +75,11 @@ try{
   assert.equal(await page.locator('#guestExport').isEnabled(),true);
   const comparisonWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
   if(comparisonWidth.scroll>comparisonWidth.width+1)failures.push({width,view:'guest comparison',...comparisonWidth});
+  for(const [lang,label] of [['es','Cambio en resultado operativo'],['hi','परिचालन परिणाम में बदलाव']]){
+   await page.locator('#guestLanguage').selectOption(lang);assert.equal(await page.locator('html').getAttribute('lang'),lang);assert.ok((await result.innerText()).includes(label));assert.equal(await page.locator('#guestRevenue').inputValue(),'1200');assert.equal(await page.locator('#guestExport').isEnabled(),true);
+   const metrics=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));if(metrics.scroll>metrics.width+1)failures.push({width,view:'guest '+lang,...metrics});
+  }
+  await page.locator('#guestLanguage').selectOption('en');
   await page.locator('#guestPreviousCost').fill('');
   assert.equal(await page.locator('#guestExport').isEnabled(),false);
   await page.getByRole('button',{name:'Analyze my business'}).click();

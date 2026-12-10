@@ -31,10 +31,11 @@ function cleanCash(b){
 async function body(request){if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))throw Error('JSON content type required');if(Number(request.headers.get('content-length'))>8e6)throw Error('Request exceeds 8 MB');const reader=request.body?.getReader();if(!reader)throw Error('JSON body required');let bytes=0;const decoder=new TextDecoder();let raw='';try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>8e6){await reader.cancel();throw Error('Request exceeds 8 MB')}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('JSON object required');return parsed}finally{reader.releaseLock()}}
 function validate(rows){
   if(!Array.isArray(rows)||!rows.length||rows.length>50000)throw Error('Use 1–50,000 rows');
-  const products=new Set(),baskets=new Map();
+  const products=new Set(),baskets=new Map();let firstDate=null,lastDate=null;
   const clean=rows.map(r=>{
     if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Invalid transaction row');
     if(typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||iso(new Date(r.date))!==r.date)throw Error('Invalid date');
+    if(firstDate===null||r.date<firstDate)firstDate=r.date;if(lastDate===null||r.date>lastDate)lastDate=r.date;
     for(const k of ['product','order_id'])if(typeof r[k]!=='string'||!r[k].trim()||r[k].length>120)throw Error('Invalid '+k);
     for(const k of ['units','price','cost','stock'])if(typeof r[k]!=='number'||!Number.isFinite(r[k])||r[k]<0||r[k]>1e7)throw Error('Invalid '+k);
     products.add(r.product);const k=JSON.stringify([r.date,r.order_id]);const b=baskets.get(k)||new Set();b.add(r.product);baskets.set(k,b);
@@ -42,7 +43,10 @@ function validate(rows){
     const clean=Object.fromEntries(['date','product','units','price','cost','stock','order_id'].map(k=>[k,r[k]]));
     if(r.customer_id!==undefined&&r.customer_id!==''){if(typeof r.customer_id!=='string'||! /^[A-Za-z0-9_-]{1,60}$/.test(r.customer_id))throw Error('Use a pseudonymous customer code (letters, numbers, dashes)');clean.customer_id=r.customer_id}
     if(r.service===true)clean.service=true;return clean;
-  });analyze(clean);return clean;
+  });
+  // Enforce the same date-span contract without constructing forecasts or basket rankings on every write.
+  if(Math.round((Date.parse(lastDate)-Date.parse(firstDate))/86400000)+1>730)throw Error('Date range exceeds 730 days');
+  return clean;
 }
 function settings(lead=7,safety=3){lead=Number(lead);safety=Number(safety);if(!Number.isInteger(lead)||lead<1||lead>30||!Number.isInteger(safety)||safety<0||safety>30)throw Error('Invalid lead or safety days');return [lead,safety]}
 function budget(a,amount){if(!Number.isFinite(amount)||amount<0||amount>1e9)throw Error('Invalid purchase budget');let remaining=amount;const plan=[];for(const p of a.items){if(!p.reorder)continue;const affordable=p.cost?Math.min(p.reorder,Math.floor(remaining/p.cost)):p.reorder;const spend=affordable*p.cost;remaining=Math.max(0,remaining-spend);plan.push({product:p.name,recommended:p.reorder,affordable,spend});}return {budget:amount,spent:amount-remaining,remaining,plan}}
