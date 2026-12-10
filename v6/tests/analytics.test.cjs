@@ -151,3 +151,7 @@ let duplicateRejected=false;try{parseCSV(csvHeader+',price'+'\\n2026-12-01,Pen,1
 if(parseCSV(csvHeader+'\\r\\n2024-02-29,"Pen, red",1,10,5,9,A')[0].product!=='Pen, red')throw Error('Valid leap day CSV rejected');
 `,c);
 console.log('PASS: CSV dates, column counts, duplicate headers, quoting and numeric bounds');
+
+// A money display must retain recorded paise, not round a payment to a whole rupee.
+vm.runInContext(`if(money(0.01)!=='₹0.01'||money(1234.56)!=='₹1,234.56'||money(80)!=='₹80')throw Error('Currency display lost paise')`,c);
+console.log('PASS: INR currency display preserves paise');
