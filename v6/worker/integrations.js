@@ -21,7 +21,7 @@ async function liveRazor(env,path,method='GET',data){return providerJson('https:
 function safePayUrl(value){const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname==='rzp.io'||u.hostname.endsWith('.rzp.io')||u.hostname==='razorpay.com'||u.hostname.endsWith('.razorpay.com'))}
 async function integrationApi(path,method,request,env,prefix,business,scope){
  const allowed=integrationAllowed(env,prefix,business);
- if(path==='/api/integrations/status'&&method==='GET')return json({database:env.DB?'D1':'legacy/local',ownerHash:prefix.split('/')[1],businessId:business,authorized:allowed,livePayments:allowed&&liveReady(env),whatsapp:allowed&&whatsappReady(env),template:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_NAME:null,language:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_LANGUAGE:null});
+ if(path==='/api/integrations/status'&&method==='GET')return json({database:env.DB?'D1':'legacy/local',ownerHash:prefix.split('/')[1],businessId:business,authorized:allowed,whatsappAssistant:assistantWhatsAppReady(env)&&env.WHATSAPP_ASSISTANT_OWNER_HASH===prefix.split('/')[1]&&env.WHATSAPP_ASSISTANT_BUSINESS_ID===business,livePayments:allowed&&liveReady(env),whatsapp:allowed&&whatsappReady(env),template:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_NAME:null,language:allowed&&whatsappReady(env)?env.WHATSAPP_TEMPLATE_LANGUAGE:null});
  if(!allowed)return fail('Integration requires explicitly authorized owner and business configuration',403);
  if(path==='/api/integrations/operations'&&method==='GET'){const r=await env.DB.prepare('SELECT request_id,kind,status,result,created_at FROM integration_operations WHERE owner=? AND business=? ORDER BY created_at DESC LIMIT 100').bind(prefix,business).all();return json({operations:r.results.map(x=>({...x,result:x.result?JSON.parse(x.result):null}))})}
  if(path==='/api/integrations/audit'&&method==='GET'){const r=await env.DB.prepare('SELECT action,created_at FROM security_events WHERE owner=? AND business=? ORDER BY created_at DESC LIMIT 100').bind(prefix,business).all();return json({events:r.results})}
@@ -52,4 +52,57 @@ async function integrationApi(path,method,request,env,prefix,business,scope){
   try{const p=await providerJson('https://graph.facebook.com/'+env.WHATSAPP_API_VERSION+'/'+env.WHATSAPP_PHONE_NUMBER_ID+'/messages',{method:'POST',headers:{Authorization:'Bearer '+env.WHATSAPP_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:b.phone,type:'template',template:{name:env.WHATSAPP_TEMPLATE_NAME,language:{code:env.WHATSAPP_TEMPLATE_LANGUAGE}}})});const id=p.messages?.[0]?.id;if(typeof id!=='string'||!id)throw Error('Message ID unavailable');const message={id,status:'accepted',recipient:'••••'+b.phone.slice(-4),template:env.WHATSAPP_TEMPLATE_NAME};await finishOperation(env,prefix,business,b.requestId,'succeeded',message);await logSecurity(env.DB,prefix,business,'WhatsApp template accepted');return json({message})}catch(e){await finishOperation(env,prefix,business,b.requestId,'uncertain',{});return fail('Message outcome uncertain; do not retry until reconciled.',502)}
  }
  return null;
+}
+
+// Read-only WhatsApp owner assistant. Explicit single-workspace binding; never sends unsolicited messages.
+function assistantWhatsAppReady(env){
+ return !!env.DB&&env.WHATSAPP_ASSISTANT_ENABLED==='true'&&/^[a-f0-9]{64}$/.test(env.WHATSAPP_ASSISTANT_OWNER_HASH||'')&&/^[\w-]{1,64}$/.test(env.WHATSAPP_ASSISTANT_BUSINESS_ID||'')&&/^[1-9]\d{7,14}$/.test(env.WHATSAPP_ASSISTANT_SENDER||'')&&/^\d{5,30}$/.test(env.WHATSAPP_PHONE_NUMBER_ID||'')&&/^v\d{1,2}\.\d$/.test(env.WHATSAPP_API_VERSION||'')&&!!env.WHATSAPP_ACCESS_TOKEN&&!!env.WHATSAPP_APP_SECRET&&!!env.WHATSAPP_VERIFY_TOKEN;
+}
+async function whatsappAnswer(env,scope,question,asOf){
+ const q=question.trim().toLowerCase(),fmt=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(/^(sales|sale|बिक्री|sales today|sales 7 days|sales 30 days)$/.test(q)){
+  const period=q==='sales today'?1:q==='sales 7 days'?7:30,rows=await readRows(env,scope+'dataset.json'),d=realSnapshot(rows,{items:{},movements:[]},asOf,period);
+  return d.lines?'Recorded sales ('+period+' days): '+fmt(d.revenue)+'; gross profit '+fmt(d.grossProfit)+'; '+d.orders+' orders across '+d.recordedDays+' recorded days. Not net profit.':'No sales recorded in the selected period.';
+ }
+ if(/^(stock|inventory|स्टॉक)$/.test(q)){
+  const s=await readJSON(env,scope+'actual_stock.json',{items:{}}),items=Object.values(s.items);
+  return items.length?'Measured inventory ('+items.length+' products):\n'+items.slice(0,20).map(x=>x.product+': '+x.quantity+(x.quantity<=x.threshold?' (low)':'')).join('\n')+(items.length>20?'\nSee dashboard for remaining products.':''):'No measured stock recorded.';
+ }
+ if(/^(due|outstanding|payments|outstanding payments|बकाया)$/.test(q)){
+  const invoices=(await readJSON(env,scope+'billing.json',[])).filter(outstandingInvoice),late=invoices.filter(x=>x.due<asOf);
+  return 'Recorded unpaid invoices: '+invoices.length+' · '+fmt(invoices.reduce((n,x)=>n+x.amount,0)/100)+'; overdue: '+late.length+' · '+fmt(late.reduce((n,x)=>n+x.amount,0)/100)+'. Test payments are not settlements.';
+ }
+ return 'Try: sales, sales today, sales 7 days, stock, due. हिंदी: बिक्री, स्टॉक, बकाया. Read-only summaries from your recorded workspace.';
+}
+async function whatsappWebhook(request,env){
+ if(!assistantWhatsAppReady(env))return fail('WhatsApp assistant not configured',503);
+ const u=new URL(request.url);
+ if(request.method==='GET')return u.searchParams.get('hub.mode')==='subscribe'&&u.searchParams.get('hub.verify_token')===env.WHATSAPP_VERIFY_TOKEN&&/^\d{1,100}$/.test(u.searchParams.get('hub.challenge')||'')?new Response(u.searchParams.get('hub.challenge'),{headers:{'Cache-Control':'no-store'}}):fail('Forbidden',403);
+ if(request.method!=='POST')return fail('Method not allowed',405);
+ const sig=request.headers.get('x-hub-signature-256')||'';
+ if(!/^sha256=[a-f0-9]{64}$/.test(sig))return fail('Forbidden',403);
+ const reader=request.body?.getReader();if(!reader)return fail('Invalid payload');
+ const chunks=[];let size=0;try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return fail('Payload too large',413)}chunks.push(value)}}finally{reader.releaseLock()}
+ const raw=new Uint8Array(size);let offset=0;for(const c of chunks){raw.set(c,offset);offset+=c.length}
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.WHATSAPP_APP_SECRET),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+ const signature=Uint8Array.from(sig.slice(7).match(/../g),x=>parseInt(x,16));
+ if(!await crypto.subtle.verify('HMAC',key,signature,raw))return fail('Forbidden',403);
+ let payload;try{payload=JSON.parse(new TextDecoder().decode(raw))}catch{return fail('Invalid payload')}
+ if(payload?.object!=='whatsapp_business_account')return json({received:true});
+ const prefix='users/'+env.WHATSAPP_ASSISTANT_OWNER_HASH+'/',business=env.WHATSAPP_ASSISTANT_BUSINESS_ID,scope=prefix+'businesses/'+business+'/';
+ if(!(await businessList(env,prefix)).some(b=>b.id===business))return fail('Workspace unavailable',503);
+ for(const entry of Array.isArray(payload.entry)?payload.entry:[])for(const change of Array.isArray(entry?.changes)?entry.changes:[]){
+  const v=change?.value;if(change?.field!=='messages'||v?.metadata?.phone_number_id!==env.WHATSAPP_PHONE_NUMBER_ID)continue;
+  for(const m of Array.isArray(v.messages)?v.messages:[]){
+   if(m?.from!==env.WHATSAPP_ASSISTANT_SENDER||m.type!=='text'||typeof m.text?.body!=='string'||m.text.body.length>500||typeof m.id!=='string'||m.id.length>256||!/^\d{10}$/.test(m.timestamp||'')||Math.abs(Date.now()/1000-Number(m.timestamp))>3600)continue;
+   const fingerprint=await privateFingerprint(env.WHATSAPP_APP_SECRET,m.id),id=fingerprint.slice(0,8)+'-'+fingerprint.slice(8,12)+'-'+fingerprint.slice(12,16)+'-'+fingerprint.slice(16,20)+'-'+fingerprint.slice(20,32);
+   const old=await reserveOperation(env,prefix,business,id,'whatsapp-assistant',fingerprint);if(old)continue;
+   try{const reply=await whatsappAnswer(env,scope,m.text.body,iso(new Date()));
+    const result=await providerJson('https://graph.facebook.com/'+env.WHATSAPP_API_VERSION+'/'+env.WHATSAPP_PHONE_NUMBER_ID+'/messages',{method:'POST',headers:{Authorization:'Bearer '+env.WHATSAPP_ACCESS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:m.from,type:'text',text:{body:reply},context:{message_id:m.id}})});
+    if(!result.messages?.[0]?.id)throw Error('Provider acknowledgement missing');
+    await finishOperation(env,prefix,business,id,'accepted',{accepted:true});
+   }catch{await finishOperation(env,prefix,business,id,'failed',{accepted:false})}
+  }
+ }
+ return json({received:true});
 }
