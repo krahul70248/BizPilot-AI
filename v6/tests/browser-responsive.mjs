@@ -44,6 +44,11 @@ try{
     count+=metrics.buttons;if(!metrics.content||metrics.scroll>metrics.viewport+1)failures.push({width,view,...metrics});
    }catch(e){failures.push({width,view,error:e.message.slice(0,250)})}
   }
+  await go(page,'analytics');
+  await page.locator('#customerCohorts').waitFor({state:'visible',timeout:10000});
+  assert.match(await page.locator('#customerCohorts').innerText(),/Not seen again does not mean lost or churned/);
+  const cohortWidth=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
+  if(cohortWidth.scroll>cohortWidth.width+1)failures.push({width,view:'customer cohorts',...cohortWidth});
   // Test mobile interaction with a non-persisting calculation and the assistant panel.
   await go(page,'simulator');for(const [i,v] of ['100','200','120','3000','10','0'].entries())await page.locator('#sc62_'+i).fill(v);
   await page.getByRole('button',{name:'Run scenario'}).click();
