@@ -187,6 +187,7 @@ render=function(){
 };
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.view==='cash'||(b.dataset.view==='payments'&&opsLoadedFor!==businessId))loadOperations();
  if(b.id==='themeToggle'){document.documentElement.classList.toggle('dark');try{localStorage.setItem('bizpilot-theme',document.documentElement.classList.contains('dark')?'dark':'light')}catch{}syncThemeControl24()}
+ if(b.id==='themeSystem'){try{localStorage.removeItem('bizpilot-theme')}catch{}applyThemePreference();syncThemeControl24()}
  if(b.id==='copilotToggle'||b.id==='copilotClose'){const p=$('#copilotPanel');p.hidden=b.id==='copilotClose'||!p.hidden;$('#copilotToggle').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden&&!$('#copilotMessages').textContent)$('#copilotMessages').textContent='Hello! How can I help your business today?'}
  if(b.dataset.payment){try{b.disabled=true;const r=await api('payments/status',{method:'POST',body:JSON.stringify({id:b.dataset.payment})});paymentLinks=paymentLinks.map(p=>p.id===r.link.id?r.link:p);render();$('#paymentStatus').textContent='Provider status verified: '+r.link.status}catch(err){$('#paymentStatus').textContent=err.message}finally{b.disabled=false}}
  if(b.id==='cashExport')download('cash-ledger.csv','date,title,kind,category,amount\n'+cashEntries.map(e=>[e.date,e.title,e.kind,e.category||'Other',e.amount].map(csvCell).join(',')).join('\n'));
@@ -277,9 +278,12 @@ document.addEventListener('submit',async e=>{
   e.preventDefault();const out=$('#onboardingStatus');try{if(!serverReady)throw Error('Sign in before saving setup.');const p=await api('profile',{method:'PUT',body:JSON.stringify({name:$('#setupName').value,industry:$('#setupIndustry').value,size:$('#setupSize').value})});await loadBusinesses();onboardingSeen=true;try{localStorage.setItem('bizpilot-onboarded','yes')}catch{}$('#onboarding').hidden=true;view='overview';render()}catch(err){out.textContent=err.message}
  }
 });
-function syncThemeControl24(){const b=$('#themeToggle');if(!b)return;const dark=document.documentElement.classList.contains('dark');b.textContent=dark?'☀ Light theme':'◐ Dark theme';b.setAttribute('aria-pressed',String(dark));b.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme')}
+function readThemePreference(){try{const p=localStorage.getItem('bizpilot-theme');return p==='light'||p==='dark'?p:'system'}catch{return 'system'}}
+function applyThemePreference(){const mode=readThemePreference();document.documentElement.classList.toggle('dark',mode==='dark'||(mode==='system'&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches))}
+if(typeof matchMedia==='function')matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(readThemePreference()==='system'){applyThemePreference();syncThemeControl24()}});
+function syncThemeControl24(){const b=$('#themeToggle');if(!b)return;const dark=document.documentElement.classList.contains('dark');b.textContent=dark?'☀ Light theme':'◐ Dark theme';b.setAttribute('aria-pressed',String(dark));b.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');const system=$('#themeSystem');if(system)system.setAttribute('aria-pressed',String(readThemePreference()==='system'))}
 if(typeof localStorage!=='undefined'){
- try{document.documentElement.classList.toggle('dark',localStorage.getItem('bizpilot-theme')==='dark')}catch{}
+ applyThemePreference();
  syncThemeControl24();
  $('#setupIndustry').innerHTML=opts(industryOptions,'Retail');$('#setupSize').innerHTML=opts(sizeOptions,'Small');
  if(!onboardingSeen)$('#onboarding').hidden=false;
@@ -300,7 +304,7 @@ async function loadEnterprise(afterSave=false){
  try{const [data,branch]=await Promise.all([api('enterprise/summary'),api('enterprise/branches')]);if(id!==businessId)return;enterpriseData=data;enterpriseBranches=branch.branches;enterpriseFor=id;enterpriseError=''}catch(e){enterpriseError=e.message}finally{enterprisePending=false;if(enterpriseViews[view]&&id===businessId){if(afterSave&&view===startingView)render();else renderRead31(view,id)}}
 }
 let compactNav=true;try{compactNav=localStorage.getItem('bizpilot-compact')!=='no'}catch{}
-const advancedViews=new Set(['inventory','basket','simulator','alerts','businesses','customers','marketing','twin','team','about','data']);
+const advancedViews=new Set(['basket','businesses','marketing','twin','team','about','data']);
 function updateNavigation(){document.querySelectorAll('nav button').forEach(b=>{b.hidden=compactNav&&advancedViews.has(b.dataset.view)&&b.dataset.view!==view});const toggle=$('#navMode');if(toggle)toggle.textContent=compactNav?'Show all tools':'Simplify menu'}
 const pre50Render=render;
 render=function(){
@@ -920,3 +924,32 @@ render=function(){
  const hero=$('#page .hero');
  if(hero)hero.insertAdjacentHTML('afterend',cashWatchMarkup(cashPressureFor===businessId?cashPressure:null));
 };
+
+// Premium overview: use only tenant-scoped snapshots. Missing dates remain gaps.
+function premiumTrend(d){
+ if(!d?.lines)return '<div class="premium-empty"><strong>No recorded sales in this period</strong><p>Add a real order to see revenue and gross profit here.</p><button class="primary" data-view="sales">Record an order</button></div>';
+ const days=d.days, values=days.flatMap(day=>[day.revenue,day.grossProfit]).filter(Number.isFinite);
+ const lo=Math.min(0,...values),hi=Math.max(1,...values),span=hi-lo;
+ const x=i=>52+i*528/Math.max(1,days.length-1),y=v=>16+(hi-v)*152/span;
+ const series=(key,cls)=>{let path='',previous=false,points='';days.forEach((day,i)=>{const v=day[key];if(!Number.isFinite(v)){previous=false;return}path+=(previous?' L':' M')+x(i).toFixed(2)+' '+y(v).toFixed(2);previous=true;points+='<circle cx="'+x(i).toFixed(2)+'" cy="'+y(v).toFixed(2)+'" r="2.6"><title>'+esc(day.date+' · '+realMoney15(v))+'</title></circle>'});return '<g class="'+cls+'"><path d="'+path+'" fill="none"/>'+points+'</g>'};
+ const ticks=[hi,(hi+lo)/2,lo].map(v=>'<line x1="52" x2="580" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="46" y="'+(y(v)+4)+'" text-anchor="end">'+esc(new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(v))+'</text>').join('');
+ return '<div class="premium-legend"><span>● Revenue</span><span>● Gross profit</span></div><svg class="premium-chart" viewBox="0 0 596 196" role="img" aria-label="Daily recorded revenue and gross profit in INR. Missing days have no plotted points.">'+ticks+series('revenue','revenue-series')+series('grossProfit','profit-series')+'<text x="52" y="188">'+esc(d.from)+'</text><text x="580" y="188" text-anchor="end">'+esc(d.asOf)+'</text></svg><p class="muted">INR · '+d.recordedDays+' / '+d.period+' days recorded. Gaps are missing data, not zero.</p><details><summary>View daily values</summary><div class="tablewrap"><table><thead><tr><th>Date</th><th>Revenue</th><th>Gross profit</th></tr></thead><tbody>'+days.filter(day=>day.lines).map(day=>'<tr><td>'+esc(day.date)+'</td><td>'+realMoney15(day.revenue)+'</td><td>'+realMoney15(day.grossProfit)+'</td></tr>').join('')+'</tbody></table></div></details>';
+}
+function premiumOverview(d,p){
+ const c=d?.customerCohorts, rate=c?.observedReturnRate==null?'—':new Intl.NumberFormat('en-IN',{maximumFractionDigits:1}).format(c.observedReturnRate)+'%';
+ const cards=[['Revenue',realMoney15(d?.revenue),'Selected period','₹'],['Gross profit',realMoney15(d?.grossProfit),'Before overhead','↗'],['Net cash movement',realMoney15(p?.month?.net),'Recorded last 30 days; not bank balance','◉'],['Observed customer return',rate,'Identified customer codes only','◎']];
+ const risks=(d?.alerts||[]).map(a=>({...a,destination:a.id==='overdue'?'billing':a.id.startsWith('stock:')?'inventory':a.id.startsWith('expense:')?'cash':'analytics'}));
+ const losses=(d?.transactions||[]).filter(t=>t.price<t.cost);
+ if(losses.length)risks.unshift({title:'Review below-cost sales',detail:losses.length+' below-cost lines among '+d.transactions.length+' recent displayed transactions',destination:'analytics'});
+ risks.sort((a,b)=>Number(b.id==='overdue')-Number(a.id==='overdue'));
+ const alerts=risks.length?risks.slice(0,5).map(a=>'<button class="premium-risk" data-view="'+a.destination+'"><span class="premium-risk-icon" aria-hidden="true">!</span><span><strong>'+esc(a.title)+'</strong><small>'+esc(a.detail)+'</small></span><span aria-hidden="true">›</span></button>').join(''):'<p class="muted">'+(d?'No alerts in the available records. Review coverage before drawing conclusions.':'Waiting for saved records.')+'</p>';
+ return '<section class="premium-overview" aria-label="Business overview"><div class="premium-pulse"><div><span class="eyebrow">YOUR BUSINESS PULSE</span><strong>'+ (risks.length?risks.length+' signals to review':d?.lines?'Review your recorded performance':'Start with your real business records')+'</strong></div><div role="group" aria-label="Reporting period" class="premium-period">'+[7,30,90].map(n=>'<button class="outline" data-period15="'+n+'" aria-pressed="'+(n===period15)+'">'+n+' days</button>').join('')+'</div></div><div class="premium-kpis">'+cards.map(([label,val,detail,icon])=>'<article class="card premium-kpi"><span class="premium-symbol" aria-hidden="true">'+icon+'</span><div><small>'+label+'</small><strong class="metric">'+esc(val)+'</strong><small>'+detail+'</small></div></article>').join('')+'</div><div class="premium-main-grid"><section class="card premium-chart-card"><h2>Revenue &amp; gross profit</h2>'+premiumTrend(d)+'</section><section class="card premium-priorities"><h2>Priority actions</h2>'+alerts+'<button class="outline" data-view="alerts">View all alerts</button></section></div><div class="premium-bottom-grid"><section class="card"><span class="eyebrow">DECISION LAB</span><h2>Test a decision before you act</h2><p class="muted">Compare price, demand and cost assumptions. Simulated outcomes are estimates, not guarantees.</p><button class="primary" data-view="simulator">Run a simulation</button></section><section class="card"><span class="eyebrow">CUSTOMER RETURN</span><h2>'+esc(rate)+'</h2><p class="muted">'+(c?.observedReturnRate==null?'Add identified customer codes across comparable periods to see return patterns.':esc(c.returning+' of '+c.prior.customers+' previously identified customers returned; '+c.current.codedLines+' / '+c.current.lines+' current lines have customer codes.'))+' Not seen again does not mean churned.</p><button class="outline" data-view="analytics">Explore customer analytics</button></section></div><p class="premium-evidence">Evidence from saved records · Estimates are labeled · No data is invented.</p></section>';
+}
+const beforePremiumOverview=render;
+render=function(){beforePremiumOverview();const page=$('#page');if(view!=='overview'||!page)return;
+ if(uiLanguage!=='hi')$('#heading').textContent='Business overview';
+ const d=actual15(),p=cashPressureFor===businessId?cashPressure:null;
+ // Keep the original saved-record panel and every existing module accessible below the summary.
+ page.insertAdjacentHTML('afterbegin',premiumOverview(d,p));
+};
+render();
