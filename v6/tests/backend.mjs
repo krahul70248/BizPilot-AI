@@ -27,6 +27,10 @@ assert.equal((await j('/api/assistant','POST',{question:'Stock?',share_aggregate
 assert.equal((await call('/api/invoice','POST',{image:'AAAA',mimeType:'image/png'})).status,400);
 assert.equal((await call('/api/invoice','POST',{image:'AAAA',mimeType:'image/gif',consent:true})).status,400);
 const invoice=await j('/api/invoice','POST',{image:'AAAA',mimeType:'image/png',consent:true});assert.deepEqual(invoice.items,[{product:'Tea',units:2,price:20}]);assert.equal(invoice.provider,'Gemini');
+globalThis.fetch=async()=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify({date:'2026-02-30',items:[{product:'  Tea  ',units:1e8,price:1e8},{product:'Valid',units:2,price:20}]})}]}}]});
+const invalidInvoice=await j('/api/invoice','POST',{image:'AAAA',mimeType:'image/png',consent:true});assert.equal(invalidInvoice.date,null);assert.deepEqual(invalidInvoice.items,[{product:'Tea',units:null,price:null},{product:'Valid',units:2,price:20}]);
+globalThis.fetch=async()=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify({date:'2024-02-29',items:[{product:'Pen',units:0,price:1e7}]})}]}}]});
+const leapInvoice=await j('/api/invoice','POST',{image:'AAAA',mimeType:'image/png',consent:true});assert.equal(leapInvoice.date,'2024-02-29');assert.deepEqual(leapInvoice.items,[{product:'Pen',units:0,price:1e7}]);
 assert.deepEqual((await j('/api/dataset')).rows,rows);
 console.log('Backend checks passed: identity, tenant isolation, business isolation, storage, budget, invoice consent, mocked Gemini.');
 // 4.0 — profile customization, cash isolation and Razorpay sandbox verification.
