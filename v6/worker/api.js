@@ -49,7 +49,16 @@ function validate(rows){
   return clean;
 }
 function settings(lead=7,safety=3){lead=Number(lead);safety=Number(safety);if(!Number.isInteger(lead)||lead<1||lead>30||!Number.isInteger(safety)||safety<0||safety>30)throw Error('Invalid lead or safety days');return [lead,safety]}
-function budget(a,amount){if(!Number.isFinite(amount)||amount<0||amount>1e9)throw Error('Invalid purchase budget');let remaining=amount;const plan=[];for(const p of a.items){if(!p.reorder)continue;const affordable=p.cost?Math.min(p.reorder,Math.floor(remaining/p.cost)):p.reorder;const spend=affordable*p.cost;remaining=Math.max(0,remaining-spend);plan.push({product:p.name,recommended:p.reorder,affordable,spend});}return {budget:amount,spent:amount-remaining,remaining,plan}}
+// Keep decimal purchase costs exact, including fractional unit prices and scientific notation.
+function budget(a,amount){
+ if(!Number.isFinite(amount)||amount<0||amount>1e9)throw Error('Invalid purchase budget');
+ const parts=n=>{const [m,e='0']=String(n).split('e'),[whole,fraction='']=m.split('.');return {digits:BigInt(whole+fraction),scale:fraction.length-Number(e)}};
+ const total=parts(amount),items=a.items.filter(p=>p.reorder).map(p=>({p,cost:parts(p.cost)}));
+ const scale=Math.max(0,total.scale,...items.map(x=>x.cost.scale)),scaled=x=>x.digits*10n**BigInt(scale-x.scale),number=x=>Number(String(x)+'e-'+scale);
+ const original=scaled(total);let remaining=original;const plan=[];
+ for(const {p,cost} of items){const unit=scaled(cost),needed=BigInt(p.reorder),limit=unit?remaining/unit:needed,affordable=limit<needed?limit:needed,spend=affordable*unit;remaining-=spend;plan.push({product:p.name,recommended:p.reorder,affordable:Number(affordable),spend:number(spend)});}
+ return {budget:amount,spent:number(original-remaining),remaining:number(remaining),plan};
+}
 async function generate(env,payload){
   if(env.DB&&env.AI_OWNER){const result=await env.DB.prepare("INSERT INTO security_events(id,owner,business,action) SELECT ?,?,'global','ai_request' WHERE (SELECT COUNT(*) FROM security_events WHERE owner=? AND action='ai_request' AND created_at >= datetime('now','-1 hour')) < 12 AND (SELECT COUNT(*) FROM security_events WHERE action='ai_request' AND created_at >= datetime('now','-1 hour')) < 100").bind(crypto.randomUUID(),env.AI_OWNER,env.AI_OWNER).run();if(result.meta.changes!==1)throw Error('AI request limit reached; try again later')}
   const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';

@@ -19,6 +19,15 @@ assert.equal((await j('/api/dataset','PUT',{rows},'rahul',business.id)).rows_sav
 assert.deepEqual((await j('/api/dataset','GET',undefined,'rahul',business.id)).rows,rows);
 assert.equal((await call('/api/dataset','PUT',{rows:[{...rows[0],date:'2026-02-30'}]})).status,400);
 const b=await j('/api/budget?amount=50');assert.ok(b.spent<=50);assert.equal(b.plan[0].affordable,5);
+// Decimal budgets must not lose a whole affordable unit to floating-point rounding.
+const fraction=await j('/api/budget','POST',{rows:[{...rows[0],cost:0.1,stock:0}],amount:0.3});
+assert.equal(fraction.plan[0].affordable,3);
+assert.equal(fraction.spent,0.3);assert.equal(fraction.remaining,0);
+const two=await j('/api/budget','POST',{rows:[{...rows[0],product:'A',cost:0.1,stock:99},{...rows[0],product:'B',cost:0.2,stock:0}],amount:0.3});
+assert.equal(two.spent,0.3);assert.equal(two.remaining,0);assert.equal(two.plan.filter(x=>x.affordable===1).length,2);
+const tiny=await j('/api/budget','POST',{rows:[{...rows[0],cost:1e-7,stock:0}],amount:3e-7});
+assert.equal(tiny.plan[0].affordable,3);assert.equal(tiny.remaining,0);
+
 assert.equal((await call('/api/assistant','POST',{question:'Stock?',share_aggregates:true})).status,503);
 assert.equal((await call('/api/assistant','POST',{question:'Stock?'})).status,400);
 env.GEMINI_API_KEY='mock-test-only';
