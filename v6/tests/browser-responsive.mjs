@@ -9,7 +9,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 let browser;
 try{
  for(let attempt=0;attempt<50;attempt++){try{if((await fetch(origin)).ok)break}catch{}if(attempt===49)throw Error('Local server unavailable');await pause(200)}
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.BIZPILOT_CHROMIUM?{executablePath:process.env.BIZPILOT_CHROMIUM}: {})});
  const widths=[320,360,390,768,1024,1366], failures=[], report=[];
  const openWorkspace=async(page)=>{
    await page.goto(origin+'/');
@@ -33,6 +33,20 @@ try{
     assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'/icon.svg?v=2');
   };
   await checkLogo(false);await page.locator('#themeToggle').click();await checkLogo(true);await page.locator('#themeToggle').click();
+  await page.locator('.premium-overview').waitFor();
+  assert.equal(await page.locator('.premium-kpi').count(),4);
+  await page.emulateMedia({colorScheme:'dark'});
+  await checkLogo(false); // explicit user choice takes precedence
+  await page.locator('#themeSystem').click();await checkLogo(true);
+  await page.emulateMedia({colorScheme:'light'});await page.waitForFunction(()=>!document.documentElement.classList.contains('dark'));
+  await checkLogo(false);
+  await page.locator('.premium-period button[data-period15="7"]').click();
+  await page.waitForFunction(()=>document.querySelector('.premium-period button[data-period15="7"]')?.getAttribute('aria-pressed')==='true');
+  await page.locator('.premium-period button[data-period15="30"]').click();
+  await page.waitForFunction(()=>document.querySelector('.premium-period button[data-period15="30"]')?.getAttribute('aria-pressed')==='true');
+  await page.locator('.premium-overview button[data-view="simulator"]').click();
+  await page.locator('#sc62_0').waitFor();
+  await go(page,'overview');
   console.log('Logo passed in light and dark mode:',width);
   const views=await page.locator('nav button[data-view],aside button[data-view]').evaluateAll(es=>es.map(e=>e.dataset.view));
   if(views.length!==27)failures.push({width,issue:'Expected 27 navigation destinations',actual:views.length});
@@ -251,6 +265,22 @@ try{
  const targetDecision=(await targetResponse.json()).decision;assert.equal(targetDecision.scenario.percent,50);
  await p.locator('#engineMeasure').getByText('Modeled target:',{exact:false}).waitFor();
  console.log('Browser modeled decision target approved and shown in journal.');
+ // Synthetic saved orders are local only. Check recorded series, gaps and below-cost action.
+ await go(p,'overview');
+ const result=await p.evaluate(async()=>{
+   const today=new Date().toISOString().slice(0,10);
+   const response=await fetch('/api/real/order',{method:'POST',headers:{'Content-Type':'application/json','x-business-id':'default'},body:JSON.stringify({date:today,requestId:crypto.randomUUID(),confirm:true,lines:[{product:'UI audit service',units:1,price:60,cost:80,service:true}]})});
+   return {status:response.status,body:await response.json()};
+ });
+ assert.equal(result.status,200,JSON.stringify(result.body));
+ await p.reload();await p.locator('.premium-chart').waitFor({timeout:15000});
+ assert.equal(await p.locator('.premium-chart .revenue-series circle').count(),1);
+ assert.match(await p.locator('.premium-priorities').innerText(),/Review below-cost sales/);
+ assert.match(await p.locator('.premium-chart-card').innerText(),/Gaps are missing data, not zero/);
+ await p.locator('#themeToggle').click();await p.reload();await p.locator('.premium-chart').waitFor();
+ assert.equal(await p.locator('html').evaluate(e=>e.classList.contains('dark')),true);
+ await p.locator('#themeSystem').click();
+ console.log('Premium dashboard: recorded points, gap evidence, below-cost alert and persistent theme passed.');
  await p.close();
  console.log('Responsive browser audit:',JSON.stringify({report,failures},null,2));
  assert.equal(failures.length,0,'Responsive/browser failures must be corrected');
