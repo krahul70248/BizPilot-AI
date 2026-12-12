@@ -39,9 +39,13 @@ class Question(BaseModel):
 def connect():
     DB.parent.mkdir(parents=True,exist_ok=True)
     con=sqlite3.connect(DB)
-    con.execute("CREATE TABLE IF NOT EXISTS transactions (date TEXT, product TEXT, units REAL, price REAL, cost REAL, stock REAL, order_id TEXT)")
-    con.row_factory=sqlite3.Row
-    return con
+    try:
+        con.execute("CREATE TABLE IF NOT EXISTS transactions (date TEXT, product TEXT, units REAL, price REAL, cost REAL, stock REAL, order_id TEXT)")
+        con.row_factory=sqlite3.Row
+        return con
+    except BaseException:
+        con.close()
+        raise
 
 def get_rows():
     with closing(connect()) as con:

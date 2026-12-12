@@ -55,7 +55,8 @@ def summarize(rows, lead=7, safety=3):
         qty=max(0,ceil(demand-p['stock']))
         items.append(dict(product=name, stock=p['stock'], daily_demand=round(rate,2),
                           days_left=round(cover,2) if cover is not None else None,
-                          order_units=qty, order_cost=round(qty*p['cost'],2),
+                          order_units=qty, unit_cost=p['cost'],
+                          order_cost=float((Decimal(qty)*Decimal(str(p['cost']))).quantize(Decimal('0.01'),rounding=ROUND_HALF_EVEN)),
                           gross_profit=round(p['gross_profit'],2)))
     counts=Counter()
     pairs=Counter()
@@ -82,18 +83,23 @@ def allocate_budget(summary, budget):
     # Allocate only whole paise. Rounding the remaining budget after each
     # purchase can create cash that was never available.
     total = Decimal(str(budget))
-    remaining_cents = int(total * 100)
+    budget_cents = int(total * 100)
     spent_cents = 0
+    exact_remaining_cents = Decimal(budget_cents)
     plan=[]
     for item in summary['inventory']:
         required=item['order_units']
         if not required:
             continue
-        order_cents = Decimal(str(item['order_cost'])) * 100
-        qty = min(required, int(Decimal(remaining_cents) * required // order_cents)) if order_cents else required
-        spend_cents = int((Decimal(qty) * order_cents / required).to_integral_value(rounding=ROUND_HALF_EVEN))
-        remaining_cents -= spend_cents
-        spent_cents += spend_cents
+        order_cents = (Decimal(str(item['unit_cost'])) * 100 * required
+                       if 'unit_cost' in item else Decimal(str(item['order_cost'])) * 100)
+        qty = min(required, int(exact_remaining_cents * required // order_cents)) if order_cents else required
+        exact_remaining_cents -= Decimal(qty) * order_cents / required
+        # Round the accumulated amount, not each fractional line independently.
+        # This also reconciles the displayed line amounts with the total.
+        rounded_total = int((budget_cents - exact_remaining_cents).to_integral_value(rounding=ROUND_HALF_EVEN))
+        spend_cents = rounded_total - spent_cents
+        spent_cents = rounded_total
         plan.append(dict(product=item['product'],recommended=required,affordable=qty,spend=spend_cents/100))
     spent = Decimal(spent_cents) / 100
     return dict(budget=budget,spent=float(spent),remaining=float(total-spent),plan=plan)

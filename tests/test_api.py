@@ -85,3 +85,33 @@ class APITests(unittest.TestCase):
                 self.assertEqual(client.get("/api/dataset").json()["rows"][0]["product"],"Rice")
             self.assertEqual(len(connections),2)
             self.assertTrue(all(con.closed for con in connections))
+
+    def test_failed_schema_setup_closes_connection(self):
+        import sqlite3
+        from unittest.mock import Mock
+        con=Mock()
+        con.execute.side_effect=sqlite3.OperationalError("synthetic schema error")
+        with TemporaryDirectory() as tmp, patch.object(main,"DB",Path(tmp)/"test.db"), patch.object(main.sqlite3,"connect",return_value=con):
+            with self.assertRaises(sqlite3.OperationalError):
+                main.connect()
+        con.close.assert_called_once()
+
+    def test_budget_uses_actual_unit_cost_not_rounded_order_cost(self):
+        from backend.analytics import summarize
+        rows=[dict(date="2026-12-01",product="Tiny unit",units=1,price=1,cost=0.004,stock=0,order_id="x")]
+        summary=summarize(rows,lead=1,safety=0)
+        self.assertEqual(summary["inventory"][0]["order_units"],1)
+        self.assertEqual(summary["inventory"][0]["order_cost"],0)
+        self.assertEqual(allocate_budget(summary,0)["plan"][0]["affordable"],0)
+        self.assertEqual(allocate_budget(summary,0.004)["plan"][0]["affordable"],0)
+        result=allocate_budget(summary,0.01)
+        self.assertEqual(result["plan"][0]["affordable"],1)
+        self.assertLessEqual(result["spent"],0.01)
+
+    def test_multiple_fractional_cost_items_cannot_overspend(self):
+        summary={"inventory":[{"product":str(i),"order_units":1,"unit_cost":0.004,"order_cost":0} for i in range(10)]}
+        result=allocate_budget(summary,0.01)
+        self.assertEqual(sum(p["affordable"] for p in result["plan"]),2)
+        self.assertEqual(result["spent"],0.01)
+        self.assertAlmostEqual(sum(p["spend"] for p in result["plan"]), result["spent"])
+        self.assertLessEqual(result["spent"],result["budget"])
