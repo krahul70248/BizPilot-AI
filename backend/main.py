@@ -1,6 +1,7 @@
 """Local single-business API, SQLite persistence and frontend hosting."""
 import os
 import sqlite3
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 from typing import Annotated
@@ -43,7 +44,7 @@ def connect():
     return con
 
 def get_rows():
-    with connect() as con:
+    with closing(connect()) as con:
         return [dict(r) for r in con.execute("SELECT * FROM transactions ORDER BY rowid")]
 
 def metrics(lead=7,safety=3):
@@ -74,7 +75,7 @@ def save_dataset(body: Dataset):
         summarize(rows)
     except ValueError as error:
         raise HTTPException(400,str(error)) from error
-    with connect() as con:
+    with closing(connect()) as con, con:
         con.execute("DELETE FROM transactions")
         con.executemany("INSERT INTO transactions VALUES (?,?,?,?,?,?,?)",
                         [tuple(r[k] for k in ("date","product","units","price","cost","stock","order_id")) for r in rows])

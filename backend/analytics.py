@@ -1,6 +1,7 @@
 """Forecasts and decision metrics derived from recorded transactions."""
 from collections import defaultdict, Counter
 from datetime import date, timedelta
+from decimal import Decimal, ROUND_HALF_EVEN
 from itertools import combinations
 from math import ceil
 from statistics import mean
@@ -78,15 +79,21 @@ def summarize(rows, lead=7, safety=3):
 
 def allocate_budget(summary, budget):
     """Prioritize earliest estimated stockouts, without exceeding budget."""
-    remaining=budget
+    # Allocate only whole paise. Rounding the remaining budget after each
+    # purchase can create cash that was never available.
+    total = Decimal(str(budget))
+    remaining_cents = int(total * 100)
+    spent_cents = 0
     plan=[]
     for item in summary['inventory']:
         required=item['order_units']
         if not required:
             continue
-        cost=item['order_cost']/required
-        qty=min(required,int((remaining+1e-9)/cost)) if cost else required
-        spend=round(qty*cost,2)
-        remaining=round(remaining-spend,2)
-        plan.append(dict(product=item['product'],recommended=required,affordable=qty,spend=spend))
-    return dict(budget=budget,spent=round(budget-remaining,2),remaining=remaining,plan=plan)
+        order_cents = Decimal(str(item['order_cost'])) * 100
+        qty = min(required, int(Decimal(remaining_cents) * required // order_cents)) if order_cents else required
+        spend_cents = int((Decimal(qty) * order_cents / required).to_integral_value(rounding=ROUND_HALF_EVEN))
+        remaining_cents -= spend_cents
+        spent_cents += spend_cents
+        plan.append(dict(product=item['product'],recommended=required,affordable=qty,spend=spend_cents/100))
+    spent = Decimal(spent_cents) / 100
+    return dict(budget=budget,spent=float(spent),remaining=float(total-spent),plan=plan)

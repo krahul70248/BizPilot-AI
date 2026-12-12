@@ -45,3 +45,43 @@ class APITests(unittest.TestCase):
         test_forecast()
     def test_cash_budget(self):
         test_budget()
+
+    def test_budget_never_rounds_cash_up(self):
+        summary={"inventory":[{"product":"a","order_units":1,"order_cost":0.01},
+                              {"product":"b","order_units":1,"order_cost":0.01}]}
+        result=allocate_budget(summary,0.016)
+        self.assertLessEqual(result["spent"],result["budget"])
+        self.assertEqual(result["spent"],0.01)
+        self.assertAlmostEqual(result["remaining"],0.006)
+        self.assertEqual([item["affordable"] for item in result["plan"]],[1,0])
+
+    def test_budget_exact_cents_and_free_items(self):
+        summary={"inventory":[{"product":"free","order_units":3,"order_cost":0},
+                              {"product":"a","order_units":3,"order_cost":0.10},
+                              {"product":"b","order_units":2,"order_cost":0.04}]}
+        result=allocate_budget(summary,0.09)
+        self.assertEqual([item["affordable"] for item in result["plan"]],[3,2,1])
+        self.assertEqual(result["spent"],0.09)
+        self.assertEqual(result["remaining"],0)
+
+    def test_connections_close_after_get_and_put(self):
+        import sqlite3
+        with TemporaryDirectory() as tmp, patch.object(main,"DB",Path(tmp)/"test.db"):
+            original=sqlite3.connect
+            connections=[]
+            class TrackedConnection(sqlite3.Connection):
+                closed=False
+                def close(self):
+                    self.closed=True
+                    super().close()
+            def record_connection(*args,**kwargs):
+                con=original(*args,**kwargs,factory=TrackedConnection)
+                connections.append(con)
+                return con
+            with patch.object(main.sqlite3,"connect",record_connection):
+                client=TestClient(main.app)
+                rows=[dict(date="2026-12-01",product="Rice",units=2,price=100,cost=60,stock=1,order_id="a")]
+                self.assertEqual(client.put("/api/dataset",json={"rows":rows}).status_code,200)
+                self.assertEqual(client.get("/api/dataset").json()["rows"][0]["product"],"Rice")
+            self.assertEqual(len(connections),2)
+            self.assertTrue(all(con.closed for con in connections))
