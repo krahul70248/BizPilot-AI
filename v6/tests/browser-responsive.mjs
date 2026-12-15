@@ -23,6 +23,25 @@ try{
   const page=await browser.newPage({viewport:{width,height:850},reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await openWorkspace(page);
+  // Navigation search does not expose hidden compact-menu destinations or change business data.
+  const search=page.locator('#workspaceToolSearch');
+  await search.fill('a-100%-nonexistent-tool');
+  await page.locator('#workspaceToolStatus').waitFor({state:'visible'});
+  assert.match(await page.locator('#workspaceToolStatus').innerText(),/No matching visible tools/);
+  assert.equal(await page.locator('#workspaceNavigation button:visible').count(),0);
+  await search.press('Escape');
+  await page.locator('#workspaceToolStatus').waitFor({state:'hidden'});
+  await search.fill('scenario');
+  const scenario=page.locator('#workspaceNavigation button[data-view="simulator"]');
+  assert.ok(await scenario.isVisible());
+  assert.equal(await page.locator('#workspaceNavigation button:visible').count(),1);
+  await search.press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.dataset.view==='simulator');
+  await scenario.click();
+  await page.locator('#sc62_0').waitFor();
+  await page.waitForFunction(()=>document.querySelector('nav button[data-view="simulator"]')?.getAttribute('aria-current')==='page');
+  assert.equal(await search.inputValue(),'');
+  await go(page,'overview');
   // Verify the actual vector logo is loaded, sized and unclipped at every supported viewport.
   const logo=page.locator('img.logo');
   await logo.waitFor({state:'visible'});
@@ -198,7 +217,14 @@ try{
  await action.getByText('In progress',{exact:true}).waitFor();
  await go(p,'sales');await p.locator('#actualOrder15 [name=product]').fill('Browser audit product');
  await p.locator('#actualOrder15 [name=units]').fill('1');await p.locator('#actualOrder15 [name=price]').fill('100');await p.locator('#actualOrder15 [name=cost]').fill('60');
+ const secondSale=p.waitForResponse(r=>r.url().includes('/api/real/order')&&r.request().method()==='POST');
  await p.getByRole('button',{name:'Save actual order',exact:true}).click();
+ assert.ok((await secondSale).ok(),'Second actual order was recorded');
+ await p.getByText('Saved. Actual records updated.',{exact:true}).waitFor();
+ // An explicit summary refresh must retain the same scoped success feedback.
+ const summaryRefresh=p.waitForResponse(r=>r.url().includes('/api/real/snapshot?')&&r.request().method()==='GET');
+ await p.locator('#refreshActual15').click();
+ await summaryRefresh;
  await p.getByText('Saved. Actual records updated.',{exact:true}).waitFor();
  await go(p,'impact');await action.getByRole('button',{name:'Complete with evidence',exact:true}).waitFor();
  p.once('dialog',dialog=>dialog.accept('Synthetic fixture: another recorded sale.'));

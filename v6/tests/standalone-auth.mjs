@@ -65,7 +65,9 @@ assert.equal((await request('/')).headers.get('x-robots-tag'),'noindex, nofollow
 const signedDashboard=await (await request('/')).text();
 const workspaceHeader=signedDashboard.match(/<header>[\s\S]*?<\/header>/)?.[0];
 assert.ok(workspaceHeader);assert.doesNotMatch(workspaceHeader,/data-view="commerce"|auth\/logout/);
-assert.match(signedDashboard,/data-view="commerce"/);assert.match(signedDashboard,/href="\/help"/);
+assert.match(signedDashboard,/data-view="commerce"/);assert.match(signedDashboard,/id="workspaceToolSearch"/);assert.match(signedDashboard,/src="\/workspace-ui.js"/);
+const ui=await call('/workspace-ui.js');assert.equal(ui.status,200);assert.match(ui.headers.get('content-type'),/text\/javascript/);assert.match(await ui.text(),/Presentation-only navigation search/);
+assert.match(signedDashboard,/href="\/help"/);
 assert.match(signedDashboard,/<footer>[\s\S]*?<form method="post" action="\/auth\/logout"[\s\S]*?<\/form><\/footer>/);
 assert.doesNotMatch(signedDashboard,/action="\/auth\/logout" style="position:fixed/);
 console.log('PASS: payment navigation stays available; sign-out stays in footer, separate from floating assistant');
