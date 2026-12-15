@@ -10,7 +10,7 @@ const guest=await call('/',{},{DB,PUBLIC_ORIGIN:origin});assert.equal(guest.stat
 assert.match(guestHtml,/rel="canonical" href="https:\/\/business.example\/"/);assert.equal(guest.headers.get('x-robots-tag'),null);
 assert.match(guestHtml,/href="\/help"/);
 assert.match(guestHtml,/<script type="application\/ld\+json">.*"@type":"WebSite"/);
-assert.match(guestHtml,/How BizPilot works/);
+assert.match(guestHtml,/How BizPilot works/);assert.equal((guestHtml.match(/<meta\b[^>]*name="description"/gi)||[]).length,1);assert.match(guestHtml,/<title>BizPilot AI \| Business Management/);assert.match(guestHtml,/"creator":\{"@type":"Person","name":"Rahul Kumar"/);
 const publicGuide=await call('/help');assert.equal(publicGuide.headers.get('x-robots-tag'),null);
 const guideHtml=await publicGuide.text();assert.match(guideHtml,/rel="canonical" href="https:\/\/business.example\/help"/);
 assert.match(guideHtml,/Worked example \(illustrative only\)/);
