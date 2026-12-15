@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Help &amp; support · BizPilot AI</title>
+  <title>How to use BizPilot AI | Business workspace user guide</title>
+  <meta name="description" content="Learn how to get started with BizPilot AI, enter your business records, review daily finances, compare performance and export reports safely.">
   <link rel="icon" href="/icon.svg?v=2">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/welcome.css">
 </head>
-<body class="welcome-page">
+<body class="welcome-page bp-public">
 <main class="welcome-main help-layout">
   <header class="welcome-brand">
     <img class="welcome-mark" src="/icon.svg?v=2" alt="">
@@ -16,33 +17,42 @@
     <a class="nav-signin" href="/">Back to workspace</a>
   </header>
   <section class="help-intro">
+    <p class="guide-label">BIZPILOT AI USER GUIDE</p>
     <h1>Help &amp; support</h1>
-    <p>Find answers about your workspace, account, records and payments.</p>
+    <p>Learn to use your real business records, make an informed decision and measure what changed.</p>
+    <div class="guide-nav"><a href="#getting-started">Getting started</a><a href="#daily-routine">Daily routine</a><a href="#example">Worked example</a><a href="#account">Account and privacy</a></div>
   </section>
-  <div class="help-grid">
-    <section class="welcome-login help-card">
-      <h2>Getting started</h2>
-      <p>Try a guest analysis using your own numbers. Guest analysis is temporary; download your results before leaving. Sign in for ongoing business tracking.</p>
-      <a href="/">Open workspace</a>
-    </section>
-    <section class="welcome-login help-card">
-      <h2>Account access</h2>
-      <p>Use the same sign-in method as when you registered. For email-based accounts, use the identity provider's password reset option if available.</p>
-      <a href="/login">Open sign-in</a>
-    </section>
-    <section class="welcome-login help-card">
-      <h2>Reports and data</h2>
-      <p>Use the download controls on your analysis or report to export available results. Review forecasts and recommendations against your actual records.</p>
-    </section>
-    <section class="welcome-login help-card">
-      <h2>Payments and integrations</h2>
-      <p>Connect only accounts you own and review provider settings before enabling live payments. Testing a payment does not guarantee a real settlement.</p>
-    </section>
-    <section class="welcome-login help-card">
-      <h2>Privacy and support</h2>
-      <p>For technical help, describe the issue and steps to reproduce it. Do not email passwords, API keys, payment secrets or customer records.</p>
-      <a href="mailto:krahul70248@gmail.com">Contact Rahul Kumar</a>
-    </section>
+  <section id="getting-started" class="welcome-login guide-panel">
+    <h2>Get started in three steps</h2>
+    <ol class="guide-steps">
+      <li><strong>Create your business profile.</strong> On the homepage, enter your business name, industry, size, model and currency. No account is required for guest analysis.</li>
+      <li><strong>Enter your actual figures.</strong> Use revenue, direct costs and operating expenses from the same period. Available cash is optional. Add all three previous-period figures to compare results.</li>
+      <li><strong>Analyze and export.</strong> Review operating profit or loss, margin and the next priority to investigate. Download the analysis before leaving the temporary guest workspace.</li>
+    </ol>
+    <a href="/#guestProfile" class="welcome-signin">Try your own numbers</a>
+  </section>
+  <section class="welcome-login guide-panel">
+    <h2>Quick start in your language</h2>
+    <details class="guide-language" lang="hi"><summary>हिंदी · त्वरित शुरुआत</summary><ol><li>व्यवसाय का नाम, उद्योग, आकार, मॉडल और मुद्रा चुनें।</li><li>एक ही अवधि की असली बिक्री, प्रत्यक्ष लागत और परिचालन व्यय दर्ज करें।</li><li>परिणाम देखें, अगली प्राथमिकता तय करें और गेस्ट रिपोर्ट डाउनलोड करें। रिकॉर्ड सहेजने के लिए निजी कार्यक्षेत्र में साइन इन करें।</li></ol></details>
+    <details class="guide-language" lang="es"><summary>Español · Inicio rápido</summary><ol><li>Elige el nombre, sector, tamaño, modelo y moneda de tu negocio.</li><li>Introduce ventas, costes directos y gastos operativos reales del mismo período.</li><li>Revisa los resultados, elige la próxima prioridad y descarga el informe temporal. Inicia sesión para guardar registros.</li></ol></details>
+  </section>
+  <section id="daily-routine" class="welcome-login guide-panel">
+    <h2>Your daily routine</h2><p>For ongoing tracking, sign in to the private workspace. The guest workflow does not store a transaction history.</p>
+    <div class="guide-routine"><article><h3>Morning · Review</h3><ul><li>Check current cash or inventory records.</li><li>Review outstanding invoices or orders.</li><li>Choose one priority from actual figures.</li></ul></article><article><h3>During the day · Record</h3><ul><li>Add actual sales and expenses.</li><li>Record inventory changes when applicable.</li><li>Check the impact of proposed pricing or inventory changes in Scenario Lab before acting.</li></ul></article><article><h3>End of day · Measure</h3><ul><li>Review the operating result.</li><li>Compare like-for-like periods.</li><li>Export results; review tomorrow’s next step.</li></ul></article></div>
+  </section>
+  <section id="example" class="welcome-login guide-panel">
+    <h2>Worked example (illustrative only)</h2><p>Suppose you run a shop. Use a single currency, INR in this example, for a 1-day reporting period.</p>
+    <dl class="guide-example"><div><dt>Revenue</dt><dd>₹10,000</dd></div><div><dt>Direct costs</dt><dd>₹6,000</dd></div><div><dt>Operating expenses</dt><dd>₹1,500</dd></div><div class="guide-result"><dt>Operating result (before tax)</dt><dd>₹2,500</dd></div></dl>
+    <p>Enter your own actual numbers instead. The example is not imported, and does not represent an actual business result, projected earnings or financial advice.</p>
+  </section>
+  <section class="welcome-login guide-panel">
+    <h2>Use BizPilot in different markets</h2><p>The guest workspace supports English, Hindi and Spanish, and INR, USD, EUR, GBP, AED and JPY. Select your reporting currency before entering amounts. No automatic currency conversion happens in guest analysis; keep compared periods in the same currency and accounting basis.</p><p>Tax rules and payment-provider requirements vary by country. Review local requirements and actual provider availability before using integrations.</p>
+  </section>
+  <div id="account" class="help-grid">
+    <section class="welcome-login help-card"><h2>Account access</h2><p>Use the same sign-in method as when you registered. For email-based accounts, use the identity provider's password reset option if available.</p><a href="/login">Open sign-in</a></section>
+    <section class="welcome-login help-card"><h2>Reports and data</h2><p>Export available results. Review forecasts and recommendations against your actual records. A forecast is not a guaranteed outcome.</p></section>
+    <section class="welcome-login help-card"><h2>Payments and integrations</h2><p>Connect only accounts you own and review provider settings before enabling live payments. Testing does not guarantee real settlement.</p></section>
+    <section class="welcome-login help-card"><h2>Privacy and support</h2><p>Use guest mode for temporary analysis. Never email passwords, API keys, payment secrets or customer records. For support, share reproducible steps without sensitive information.</p><a href="mailto:krahul70248@gmail.com">Contact Rahul Kumar</a></section>
   </div>
   <footer>BizPilot AI · Founder &amp; Developer: Rahul Kumar</footer>
 </main>

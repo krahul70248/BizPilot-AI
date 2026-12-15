@@ -9,6 +9,14 @@ assert.equal((await call('/',{},{})).status,503);
 const guest=await call('/',{},{DB,PUBLIC_ORIGIN:origin});assert.equal(guest.status,200);const guestHtml=await guest.text();assert.match(guestHtml,/guestProfile/);assert.doesNotMatch(guestHtml,/ChatGPT|signin-with-chatgpt/);assert.match(guestHtml,/href="\/login"/);assert.equal((await call('/api/businesses',{},{DB,PUBLIC_ORIGIN:origin})).status,503);
 assert.match(guestHtml,/rel="canonical" href="https:\/\/business.example\/"/);assert.equal(guest.headers.get('x-robots-tag'),null);
 assert.match(guestHtml,/href="\/help"/);
+assert.match(guestHtml,/<script type="application\/ld\+json">.*"@type":"WebSite"/);
+assert.match(guestHtml,/How BizPilot works/);
+const publicGuide=await call('/help');assert.equal(publicGuide.headers.get('x-robots-tag'),null);
+const guideHtml=await publicGuide.text();assert.match(guideHtml,/rel="canonical" href="https:\/\/business.example\/help"/);
+assert.match(guideHtml,/Worked example \(illustrative only\)/);
+for(const [path,target] of [['/help/','/help'],['/help.html','/help'],['/welcome.html','/']]){const r=await call(path);assert.equal(r.status,301);assert.equal(r.headers.get('location'),origin+target);}
+const publicSitemap=await call('/sitemap.xml');assert.match(await publicSitemap.text(),/<loc>https:\/\/business.example\/help<\/loc>/);
+
 assert.equal(guest.headers.get("x-frame-options"),"DENY");assert.equal(guest.headers.get("x-content-type-options"),"nosniff");assert.equal(guest.headers.get("strict-transport-security"),"max-age=31536000");assert.match(guest.headers.get("content-security-policy"),/frame-ancestors 'none'/);
 const privateApi=await call("/api/businesses");assert.equal(privateApi.headers.get("cache-control"),"no-store");assert.equal(privateApi.headers.get("x-robots-tag"),"noindex, nofollow");
 for(const settings of [env,{DB,PUBLIC_ORIGIN:origin}]){

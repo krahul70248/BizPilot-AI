@@ -285,3 +285,6 @@ try{
  console.log('Responsive browser audit:',JSON.stringify({report,failures},null,2));
  assert.equal(failures.length,0,'Responsive/browser failures must be corrected');
 }finally{if(browser)await browser.close();child.kill()}
+
+// Exercise the standalone public gateway and user guide at five viewport widths.
+await import("./public-experience.mjs");
