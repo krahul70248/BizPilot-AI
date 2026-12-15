@@ -217,7 +217,14 @@ try{
  await action.getByText('In progress',{exact:true}).waitFor();
  await go(p,'sales');await p.locator('#actualOrder15 [name=product]').fill('Browser audit product');
  await p.locator('#actualOrder15 [name=units]').fill('1');await p.locator('#actualOrder15 [name=price]').fill('100');await p.locator('#actualOrder15 [name=cost]').fill('60');
+ const secondSale=p.waitForResponse(r=>r.url().includes('/api/real/order')&&r.request().method()==='POST');
  await p.getByRole('button',{name:'Save actual order',exact:true}).click();
+ assert.ok((await secondSale).ok(),'Second actual order was recorded');
+ await p.getByText('Saved. Actual records updated.',{exact:true}).waitFor();
+ // An explicit summary refresh must retain the same scoped success feedback.
+ const summaryRefresh=p.waitForResponse(r=>r.url().includes('/api/real/snapshot?')&&r.request().method()==='GET');
+ await p.locator('#refreshActual15').click();
+ await summaryRefresh;
  await p.getByText('Saved. Actual records updated.',{exact:true}).waitFor();
  await go(p,'impact');await action.getByRole('button',{name:'Complete with evidence',exact:true}).waitFor();
  p.once('dialog',dialog=>dialog.accept('Synthetic fixture: another recorded sale.'));

@@ -206,3 +206,7 @@ header .actions .pill{white-space:normal}
 .bp-workspace .profile.selected{border-color:var(--green);background:#e3f4ec;color:#124d3c;box-shadow:inset 0 0 0 1px #0f8a6966,var(--depth-soft)}
 :root.dark .bp-workspace .profile.selected{border-color:var(--green);background:#254a40!important;color:#c2f4df!important;box-shadow:inset 0 0 0 1px #65e5cf55,var(--depth-soft)}
 .bp-workspace .adaptive-metric{border-top-color:var(--green)}
+.bp-workspace #realStatus15[data-tone=success]{border:1px solid #9bcdb8;background:#e3f5ec;color:#155c43;padding:12px 14px;border-radius:12px;font-weight:650}
+.bp-workspace #realStatus15[data-tone=error]{border:1px solid #dda5a1;background:#fff0ed;color:#8e3028;padding:12px 14px;border-radius:12px}
+:root.dark .bp-workspace #realStatus15[data-tone=success]{background:#123b33;color:#a1f2ce;border-color:#4a9478}
+:root.dark .bp-workspace #realStatus15[data-tone=error]{background:#452929;color:#ffc1b4;border-color:#a85b56}
