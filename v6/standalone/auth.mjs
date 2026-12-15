@@ -72,18 +72,24 @@ async function boundedForm(r){
 }
 async function handler(r,e){
  const u=new URL(r.url),p=u.pathname,c=config(e,u),method=r.method;
- // Index only the public landing page, never authentication or tenant content.
+ // Index the public landing page and standalone user guide, never authentication or tenant content.
  if((p==='/robots.txt'||p==='/sitemap.xml')&&method==='GET'){
   if(u.protocol!=='https:'||u.origin!==e.PUBLIC_ORIGIN)return respond('Not found',404);
   const robots=p==='/robots.txt';
-  const content=robots?'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /login\nSitemap: '+u.origin+'/sitemap.xml\n':'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+u.origin+'/</loc></url></urlset>';
+  const content=robots?'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /login\nSitemap: '+u.origin+'/sitemap.xml\n':'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+u.origin+'/</loc></url><url><loc>'+u.origin+'/help</loc></url></urlset>';
   const out=new Headers(headers);out.delete('X-Robots-Tag');out.set('Content-Type',robots?'text/plain; charset=utf-8':'application/xml; charset=utf-8');out.set('Cache-Control','public, max-age=3600');return new Response(content,{headers:out});
  }
 
  // Help is public and must not depend on a session or an identity provider.
- if(p==='/help'||p==='/help/'){
+ if(p==='/welcome.html'&&u.protocol==='https:'&&u.origin===e.PUBLIC_ORIGIN&&['GET','HEAD'].includes(method))return Response.redirect(u.origin+'/',301);
+ if(['/help','/help/','/help.html'].includes(p)){
   if(!['GET','HEAD'].includes(method))return respond('Method not allowed',405,{'Allow':'GET, HEAD'});
-  return app.fetch(new Request(u.origin+'/help',{method}),e);
+  if(p!=='/help'&&u.protocol==='https:'&&u.origin===e.PUBLIC_ORIGIN)return Response.redirect(u.origin+'/help',301);
+  const response=await app.fetch(new Request(u.origin+'/help',{method}),e);
+  if(!response.ok||u.origin!==e.PUBLIC_ORIGIN||u.protocol!=='https:')return response;
+  const out=new Headers(response.headers);out.delete('X-Robots-Tag');out.set('Cache-Control','no-cache');
+  const canonical='<link rel="canonical" href="'+u.origin+'/help"><meta name="robots" content="index, follow"><meta property="og:url" content="'+u.origin+'/help"><meta property="og:title" content="How to use BizPilot AI | Business workspace user guide"><meta property="og:type" content="article">';
+  return new Response(method==='HEAD'?null:(await response.text()).replace('</head>',canonical+'</head>'),{status:response.status,headers:out});
  }
  if(p==='/login'||p==='/auth')return method==='GET'?page(!!c,'',c?.base):respond('Method not allowed',405);
  if(p==='/auth/start'){
@@ -127,7 +133,7 @@ async function handler(r,e){
   return redirect('/login',[cookie('session','',0)]);
  }
  // Public onboarding can run without provider credentials, but private APIs fail closed.
- const guestPage=async()=>{const response=await app.fetch(new Request(u.origin+'/',{headers:new Headers()}),e);const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.delete('X-Robots-Tag');const seo='<meta name="description" content="BizPilot AI by Rahul Kumar helps businesses track sales, inventory, cash flow, invoices and measure improvement with AI-assisted insights."><link rel="canonical" href="'+u.origin+'/"><meta property="og:title" content="BizPilot AI | Intelligent business workspace"><meta property="og:description" content="Understand your business, act on real records and measure results."><meta property="og:type" content="website"><meta property="og:url" content="'+u.origin+'/"><meta name="robots" content="index, follow">';return new Response(html.replaceAll('/signin-with-chatgpt?return_to=/','/login').replaceAll(' (ChatGPT sign-in)','').replace('</head>',seo+(u.origin==='https://bizpilot-ai.krahul70248.workers.dev'?'<meta name="google-site-verification" content="zmYGb-EVMWuq_SEMyDnDdlS8pCMMLn_ManvoIFDfUzw">':'')+'</head>'),{status:response.status,headers:out})};
+ const guestPage=async()=>{const response=await app.fetch(new Request(u.origin+'/',{headers:new Headers()}),e);const html=await response.text();const out=new Headers(response.headers);out.set('Cache-Control','no-store');out.delete('X-Robots-Tag');const schema=JSON.stringify({"@context":"https://schema.org","@type":"WebSite",name:"BizPilot AI",alternateName:"BizPilot AI by Rahul Kumar",url:u.origin+"/"}).replace(/</g,"\\u003c");const seo='<meta name="description" content="BizPilot AI by Rahul Kumar helps businesses track sales, inventory, cash flow, invoices and measure improvement with AI-assisted insights."><link rel="canonical" href="'+u.origin+'/"><meta property="og:title" content="BizPilot AI | Intelligent business workspace"><meta property="og:description" content="Understand your business, act on real records and measure results."><meta property="og:type" content="website"><meta property="og:site_name" content="BizPilot AI"><meta property="og:url" content="'+u.origin+'/"><meta name="robots" content="index, follow"><script type="application/ld+json">'+schema+'</script>';return new Response(html.replaceAll('/signin-with-chatgpt?return_to=/','/login').replaceAll(' (ChatGPT sign-in)','').replace('</head>',seo+(u.origin==='https://bizpilot-ai.krahul70248.workers.dev'?'<meta name="google-site-verification" content="zmYGb-EVMWuq_SEMyDnDdlS8pCMMLn_ManvoIFDfUzw">':'')+'</head>'),{status:response.status,headers:out})};
  if(!c){if(e.DB&&e.PUBLIC_ORIGIN===u.origin&&method==='GET'&&['/','/index.html'].includes(p))return guestPage();return p.startsWith('/api/')?respond('Independent authentication is not configured',503):p==='/'?page(false):(['/style.css','/welcome.css','/icon.svg','/guest.js'].includes(p)&&method==='GET'?app.fetch(new Request(r,{headers:new Headers()}),e):respond('Unavailable',503));}
  const identity=await session(r,e),h=new Headers(r.headers);for(const name of [...h.keys()])if(name.startsWith('oai-authenticated-'))h.delete(name);
  if(identity)h.set('oai-authenticated-user-id',identity.subject);

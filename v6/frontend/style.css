@@ -144,3 +144,8 @@ header .actions .pill{white-space:normal}
 @media(max-width:1200px){.premium-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.premium-main-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){aside{padding:12px 14px;gap:9px}main{padding:16px 12px 90px}.premium-main-grid,.premium-bottom-grid{grid-template-columns:minmax(0,1fr)}.premium-kpi{padding:13px;gap:7px}.premium-symbol{flex-basis:28px;height:28px;font-size:17px}.premium-main-grid>.card,.premium-bottom-grid>.card{padding:15px}.premium-risk{padding:10px}.premium-pulse{padding:12px}}
 @media(max-width:390px){.premium-kpis{grid-template-columns:minmax(0,1fr)}}
+
+/* Dimensional treatment only: data, calculation, theme and responsive behavior remain unchanged. */
+.premium-kpi{border-radius:15px;box-shadow:0 4px 0 color-mix(in srgb,var(--line,#aabbb5) 65%,transparent),0 11px 26px #061b2510}
+.premium-symbol{box-shadow:inset 0 1px 0 #ffffff35,0 3px 0 color-mix(in srgb,var(--line,#aabbb5) 75%,transparent)}
+.premium-main-grid>.card,.premium-bottom-grid>.card{border-radius:17px;box-shadow:0 12px 24px #061b250e}
