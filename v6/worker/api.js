@@ -21,10 +21,30 @@ async function razor(env,path,method='GET',data){
   if(!r.ok)throw Error('Payment provider request failed ('+r.status+')');
   return r.json();
 }
+// Decimal multiplication followed by one half-up rounding at the requested precision.
+// Inputs are already validated nonnegative finite JSON numbers. BigInt avoids
+// binary floating-point ties (e.g. 1.005 INR must become 101 paise).
+function roundMoneyProduct(places,...values){
+ let digits=1n,scale=0;
+ for(const value of values){
+  if(!Number.isFinite(value)||value<0)throw Error('Invalid monetary input');
+  const [mantissa,exponent='0']=String(value).split('e'),[whole,fraction='']=mantissa.split('.');
+  digits*=BigInt(whole+fraction);scale+=fraction.length-Number(exponent);
+ }
+ const shift=places-scale;
+ const divisor=shift<0?10n**BigInt(-shift):1n;
+ const result=shift>=0?digits*10n**BigInt(shift):(digits+divisor/2n)/divisor;
+ const n=Number(result);if(!Number.isSafeInteger(n))throw Error('Amount exceeds safe minor-unit limit');
+ return n;
+}
+// The persisted cash entries are already expressed in 2-decimal INR. At the
+// 5,000-entry limit their minor-unit sum remains an exact safe integer.
+function cashNet(entries){return entries.reduce((sum,e)=>sum+(e.kind==='in'?1:-1)*Math.round(e.amount*100),0)/100;}
+function invoiceTotal(invoices){return invoices.reduce((sum,i)=>sum+i.amount,0)/100;}
 function cleanCash(b){
  const title=typeof b.title==='string'?b.title.trim():'',amount=b.amount;
  if(!title||title.length>120||!['in','out'].includes(b.kind)||!Number.isFinite(amount)||amount<0.01||amount>1e9||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isFinite(Date.parse(b.date))||iso(new Date(b.date))!==b.date)throw Error('Enter a valid description, amount, type and date');
- return {id:crypto.randomUUID(),title,kind:b.kind,category:['Sales','Supplier','Rent','Payroll','Utilities','Marketing','Tax','Other'].includes(b.category)?b.category:'Other',amount:Math.round(amount*100)/100,date:b.date};
+ return {id:crypto.randomUUID(),title,kind:b.kind,category:['Sales','Supplier','Rent','Payroll','Utilities','Marketing','Tax','Other'].includes(b.category)?b.category:'Other',amount:roundMoneyProduct(2,amount)/100,date:b.date};
 }
 
 
@@ -147,9 +167,9 @@ async function handleRequest(request,env){
       if(!Number.isFinite(amount)||amount<1||amount>100000||!description||description.length>100)return fail('Enter INR 1–100,000 and a description');
       const links=await readJSON(env,scope+'payments.json',[]);if(links.length>=30)return fail('Test link limit reached');
       const reference_id='bp_'+crypto.randomUUID().replaceAll('-','').slice(0,26);
-      const v=await razor(env,'payment_links','POST',{amount:Math.round(amount*100),currency:'INR',description,reference_id,accept_partial:false,notify:{sms:false,email:false},reminder_enable:false});
+      const v=await razor(env,'payment_links','POST',{amount:roundMoneyProduct(2,amount),currency:'INR',description,reference_id,accept_partial:false,notify:{sms:false,email:false},reminder_enable:false});
       const u=new URL(v.short_url);if(u.protocol!=='https:'||u.username||u.password||u.port||!(u.hostname==='rzp.io'||u.hostname.endsWith('.rzp.io')||u.hostname==='razorpay.com'||u.hostname.endsWith('.razorpay.com')))return fail('Unexpected payment provider URL',502);
-      if(!/^plink_[A-Za-z0-9]+$/.test(v.id)||v.amount!==Math.round(amount*100)||v.currency!=='INR')return fail('Provider order mismatch',502);
+      if(!/^plink_[A-Za-z0-9]+$/.test(v.id)||v.amount!==roundMoneyProduct(2,amount)||v.currency!=='INR')return fail('Provider order mismatch',502);
       const link={id:v.id,amount:v.amount,currency:v.currency,description,url:v.short_url,status:v.status,mode:'test',reference_id};links.push(link);await env.BUCKET.put(scope+'payments.json',JSON.stringify(links));return json({link});
     }
     if(path==='/api/payments/status'&&method==='POST'){

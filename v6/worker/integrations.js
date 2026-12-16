@@ -27,7 +27,7 @@ async function integrationApi(path,method,request,env,prefix,business,scope){
  if(path==='/api/integrations/audit'&&method==='GET'){const r=await env.DB.prepare('SELECT action,created_at FROM security_events WHERE owner=? AND business=? ORDER BY created_at DESC LIMIT 100').bind(prefix,business).all();return json({events:r.results})}
  if(path==='/api/integrations/live-payment'&&method==='POST'){
   if(!liveReady(env))return fail('Live merchant not configured',503);
-  const b=await body(request);if(b.confirm!==true)return fail('Explicit payment link approval required');const amount=positive(b.amount,100000),description=shortText(b.description,100),paise=Math.round(amount*100);if(paise<100)return fail('Minimum INR 1');
+  const b=await body(request);if(b.confirm!==true)return fail('Explicit payment link approval required');const amount=positive(b.amount,100000),description=shortText(b.description,100),paise=roundMoneyProduct(2,amount);if(paise<100)return fail('Minimum INR 1');
   const fingerprint=await digestText(JSON.stringify([paise,description])),old=await reserveOperation(env,prefix,business,b.requestId,'live-payment',fingerprint);
   if(old){if(old.status==='succeeded')return json({payment:JSON.parse(old.result)});return fail('Previous operation pending or uncertain. Do not retry; reconcile in provider dashboard.',409)}
   const reference_id='bp_'+b.requestId.replaceAll('-','').slice(0,26);

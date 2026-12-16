@@ -1,5 +1,5 @@
 // Commerce: invoice-linked UPI requests, provider verification, tax estimates and renewal tracking.
-function commerceTax(quantity,price,rate,mode){if(![quantity,price,rate].every(Number.isFinite)||quantity<=0||quantity>1e6||price<=0||price>1e7||rate<0||rate>100||!['intra','inter'].includes(mode))throw Error('Invalid tax assumptions');const base=Math.round(quantity*price*100),tax=Math.round(base*rate/100);if(base<1||!Number.isSafeInteger(base+tax)||base+tax>1e11)throw Error('Amount exceeds limit');return {base,tax,total:base+tax,cgst:mode==='intra'?Math.floor(tax/2):0,sgst:mode==='intra'?Math.ceil(tax/2):0,igst:mode==='inter'?tax:0}}
+function commerceTax(quantity,price,rate,mode){if(![quantity,price,rate].every(Number.isFinite)||quantity<=0||quantity>1e6||price<=0||price>1e7||rate<0||rate>100||!['intra','inter'].includes(mode))throw Error('Invalid tax assumptions');const base=roundMoneyProduct(2,quantity,price),tax=roundMoneyProduct(0,base,rate,0.01);if(base<1||!Number.isSafeInteger(base+tax)||base+tax>1e11)throw Error('Amount exceeds limit');return {base,tax,total:base+tax,cgst:mode==='intra'?Math.floor(tax/2):0,sgst:mode==='intra'?Math.ceil(tax/2):0,igst:mode==='inter'?tax:0}}
 async function commerceApi(path,method,request,env,prefix,business,scope,key,profile){
  const billsKey=scope+'billing.json',subKey=scope+'renewals.json',today=iso(new Date()),ready=integrationAllowed(env,prefix,business)&&liveReady(env);
  const getBills=()=>readJSON(env,billsKey,[]);
@@ -18,7 +18,7 @@ async function commerceApi(path,method,request,env,prefix,business,scope,key,pro
   if(overdue.length)flags.push(overdue.length+' overdue invoices require review.');
   if(due.length)flags.push(due.length+' renewals due.');
   const counts=new Map();for(const i of unpaid){const k=i.customer+'|'+i.amount+'|'+i.due;counts.set(k,(counts.get(k)||0)+1)}if([...counts.values()].some(n=>n>1))flags.push('Possible duplicate unpaid invoices; review before requesting payment.');
-  const movement=cash.reduce((n,e)=>n+(e.kind==='in'?e.amount:-e.amount),0);if(movement<0)flags.push('Recorded cash movement is negative. This is not a bank balance.');
+  const movement=cashNet(cash);if(movement<0)flags.push('Recorded cash movement is negative. This is not a bank balance.');
   if(!rows.length)flags.push('No saved sales data; record actual transactions.');
   return json({invoices,renewals,leads:leads.map(l=>({name:l.name||l.customer||'',stage:l.stage})),today,ready,overdue:overdue.length,outstanding:unpaid.reduce((n,i)=>n+i.amount,0),flags});
  }

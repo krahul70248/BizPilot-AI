@@ -9,7 +9,7 @@ async function globalApi(path,method,request,env,prefix,business,scope,key,profi
  if(path==='/api/global'&&method==='GET'){
   const [entries,checkouts,pilots,ops,rows,cash,invoices,tasks]=await Promise.all([readJSON(env,ledgerKey,[]),readJSON(env,checkoutKey,[]),readJSON(env,pilotKey,[]),readJSON(env,scope+'operational_daily.json',[]),readRows(env,key),readJSON(env,scope+'cash.json',[]),readJSON(env,scope+'billing.json',[]),readJSON(env,scope+'impact_tasks.json',[])]);
   const quality=impactQuality(ops,rows,cash,profile.industry,asOf),metrics=adaptiveMetrics(ADAPTIVE[profile.industry]||ADAPTIVE.Other,ops.filter(e=>e.industry===profile.industry),asOf);
-  const recentCash=cash.filter(e=>e.date>=day(asOf,-29)&&e.date<=asOf),finance={cash:recentCash.length?recentCash.reduce((n,e)=>n+(e.kind==='in'?e.amount:-e.amount),0):null,unpaid:invoices.filter(e=>outstandingInvoice(e)).reduce((n,e)=>n+e.amount/100,0)};
+  const recentCash=cash.filter(e=>e.date>=day(asOf,-29)&&e.date<=asOf),finance={cash:recentCash.length?cashNet(recentCash):null,unpaid:invoiceTotal(invoices.filter(outstandingInvoice))};
   const audit=env.DB?await env.DB.prepare('SELECT action,created_at FROM security_events WHERE owner=? AND business=? ORDER BY created_at DESC LIMIT 30').bind(prefix,business).all():{results:[]};
   return json({currencies:globalCurrencies,entries,totals:globalTotals(entries),checkouts,pilots,signals:globalSignals(metrics,quality,finance),quality,metrics,impact:{done:tasks.filter(t=>t.status==='Done').length,total:tasks.length},audit:audit.results,stripeReady,geminiConfigured:!!env.GEMINI_API_KEY});
  }

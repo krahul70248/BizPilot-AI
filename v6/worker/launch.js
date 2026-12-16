@@ -4,7 +4,7 @@ function launchMetrics(rows,cash,invoices,tasks,today){
  const recent=rows.filter(r=>r.date>=day(today,-29)&&r.date<=today);
  return {salesRows:rows.length,revenue30:recent.length?recent.reduce((s,r)=>s+r.units*r.price,0):null,grossProfit30:recent.length?recent.reduce((s,r)=>s+r.units*(r.price-r.cost),0):null,signals:{
  'Overdue invoices':invoices.filter(i=>outstandingInvoice(i)&&i.due<today).length,
- 'Negative cash movement':Math.max(0,-cash.filter(e=>e.date>=day(today,-29)&&e.date<=today).reduce((s,e)=>s+(e.kind==='in'?e.amount:-e.amount),0)),
+ 'Negative cash movement':Math.max(0,-cashNet(cash.filter(e=>e.date>=day(today,-29)&&e.date<=today))),
  'Below-cost sales':recent.filter(r=>r.price<r.cost).length,
  'Open actions':tasks.filter(t=>!['Done','Cancelled'].includes(t.status)).length}};
 }
@@ -126,10 +126,10 @@ function cashPressureSnapshot(cash,invoices,today){
 function intelligenceSnapshot(rows,cash,invoices,leads,today){
  const from=day(today,-29),recent=rows.filter(r=>r.date>=from&&r.date<=today),ledger=cash.filter(r=>r.date>=from&&r.date<=today),overdue=invoices.filter(i=>outstandingInvoice(i)&&i.due<today);
  const loss=recent.reduce((n,r)=>n+Math.max(0,(r.cost-r.price)*r.units),0);
- const net=ledger.reduce((n,r)=>n+(r.kind==='in'?r.amount:-r.amount),0);
+ const net=cashNet(ledger);
  const follow=leads.filter(l=>!['Won','Lost'].includes(l.stage)&&l.followUp&&l.followUp<=today).length;
  const metrics=[
- {id:'overdue',role:'CFO',title:'Overdue receivables',value:overdue.reduce((n,i)=>n+i.amount/100,0),unit:'INR',coverage:invoices.length,action:'Review overdue invoices and confirm customer follow-up.',basis:'Unpaid invoices past due; not guaranteed recovery.'},
+ {id:'overdue',role:'CFO',title:'Overdue receivables',value:invoiceTotal(overdue),unit:'INR',coverage:invoices.length,action:'Review overdue invoices and confirm customer follow-up.',basis:'Unpaid invoices past due; not guaranteed recovery.'},
  {id:'margin',role:'Operations',title:'Below-cost sales loss',value:loss,unit:'INR',coverage:recent.length,action:'Review below-cost pricing and unit costs before changing prices.',basis:'Recorded sale price below recorded cost, last 30 days.'},
  {id:'cash',role:'CFO',title:'Negative recorded cash movement',value:Math.max(0,-net),unit:'INR',coverage:ledger.length,action:'Review outgoing expenses and expected collections.',basis:'Negative net recorded movement, not bank balance or forecast.'},
  {id:'leads',role:'Marketing',title:'Leads requiring follow-up',value:follow,unit:'count',coverage:leads.length,action:'Review open leads and prioritize overdue follow-ups.',basis:'Open lead follow-up date reached.'}];
