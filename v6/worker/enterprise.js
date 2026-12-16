@@ -25,12 +25,12 @@ async function enterpriseApi(path,method,request,env,prefix,scope,key){
  if(path==='/api/enterprise/autopilot'&&method==='POST'){
   const b=await body(request);if(b.consent!==true)return fail('Consent required');if(!env.GEMINI_API_KEY)return fail('Gemini not configured',503);
   const rows=await readRows(env,key),cash=await readJSON(env,scope+'cash.json',[]),findings=lossSignals(rows,cash),a=rows.length?analyze(rows):null;
-  const aggregate={rows:rows.length,revenue30:a?.rev||0,grossProfit30:a?.profit||0,stockRisks:a?.items.filter(x=>x.status==='Urgent').length||0,netCash:cash.reduce((s,e)=>s+(e.kind==='in'?e.amount:-e.amount),0),findings};
+  const aggregate={rows:rows.length,revenue30:a?.rev||0,grossProfit30:a?.profit||0,stockRisks:a?.items.filter(x=>x.status==='Urgent').length||0,netCash:cashNet(cash),findings};
   const payload={systemInstruction:{parts:[{text:'Give three prioritized actionable recommendations grounded only in supplied aggregates. No automatic actions, no guarantees, no accusations of fraud. Clarify possible duplicates require review. INR currency.'}]},contents:[{role:'user',parts:[{text:JSON.stringify(aggregate)}]}],generationConfig:{temperature:0.2,maxOutputTokens:700}};
   try{return json({answer:await generate(env,payload),provider:'Gemini'})}catch{return fail('Gemini unavailable',502)}
  }
  if(path==='/api/enterprise/branches'&&method==='GET'){
-  const list=await businessList(env,prefix);const branches=await Promise.all(list.map(async b=>{const p=prefix+'businesses/'+b.id+'/',r=await readRows(env,p+'dataset.json'),cash=await readJSON(env,p+'cash.json',[]);const a=r.length?analyze(r):null;return {id:b.id,name:b.name,industry:b.industry,size:b.size,asOf:a?.last||null,revenue30:a?.rev||0,grossProfit30:a?.profit||0,netCash:cash.reduce((s,e)=>s+(e.kind==='in'?e.amount:-e.amount),0),rows:r.length}}));return json({branches});
+  const list=await businessList(env,prefix);const branches=await Promise.all(list.map(async b=>{const p=prefix+'businesses/'+b.id+'/',r=await readRows(env,p+'dataset.json'),cash=await readJSON(env,p+'cash.json',[]);const a=r.length?analyze(r):null;return {id:b.id,name:b.name,industry:b.industry,size:b.size,asOf:a?.last||null,revenue30:a?.rev||0,grossProfit30:a?.profit||0,netCash:cashNet(cash),rows:r.length}}));return json({branches});
  }
  if(path==='/api/enterprise/crm-ai'&&method==='POST'){
   const b=await body(request);if(b.consent!==true)return fail('Consent required');if(!env.GEMINI_API_KEY)return fail('Gemini not configured',503);
@@ -46,7 +46,7 @@ async function enterpriseApi(path,method,request,env,prefix,scope,key){
   const b=await body(request),leads=await readJSON(env,scope+'leads.json',[]),lead=leads.find(x=>x.id===b.id);if(!lead)return fail('Lead not found',404);if(!['New','Contacted','Proposal','Won','Lost'].includes(b.stage))return fail('Invalid stage');lead.stage=b.stage;await env.BUCKET.put(scope+'leads.json',JSON.stringify(leads));await appendAudit(env,scope,'Lead stage changed');return json({lead});
  }
  if(path==='/api/enterprise/billing'&&method==='POST'){
-  const b=await body(request),customer=shortText(b.customer),description=shortText(b.description),quantity=positive(b.quantity,1e6),unitPrice=positive(b.unitPrice,1e7),amount=Math.round(quantity*unitPrice*100);
+  const b=await body(request),customer=shortText(b.customer),description=shortText(b.description),quantity=positive(b.quantity,1e6),unitPrice=positive(b.unitPrice,1e7),amount=roundMoneyProduct(2,quantity,unitPrice);
   if(!Number.isSafeInteger(amount)||amount<1||amount>1e11||!validDate(b.due))return fail('Invalid invoice amount or date');const invoices=await readJSON(env,scope+'billing.json',[]);if(invoices.length>=500)return fail('Invoice limit reached');const invoice={id:crypto.randomUUID(),number:'BP-'+crypto.randomUUID().slice(0,8).toUpperCase(),customer,description,quantity,unitPrice,amount,due:b.due,created:new Date().toISOString().slice(0,10),status:'Unpaid'};invoices.push(invoice);await env.BUCKET.put(scope+'billing.json',JSON.stringify(invoices));await appendAudit(env,scope,'Invoice created');return json({invoice});
  }
  if(path==='/api/enterprise/billing'&&method==='PUT'){
@@ -77,7 +77,7 @@ async function memberApi(path,method,request,env,prefix){
    const stock=await readJSON(env,invite.scope+'actual_stock.json',{items:{}}),items=Object.values(stock.items);
    Object.assign(report,{stockRisks:items.filter(x=>x.quantity<=x.threshold).length,restockUnits:items.reduce((s,x)=>s+Math.max(0,x.threshold-x.quantity),0),stockBasis:'Measured stock; restock units are the shortfall to recorded thresholds',trackedProducts:items.length});
   }
-  if(g.role==='Finance'){const cash=await readJSON(env,invite.scope+'cash.json',[]);Object.assign(report,{netCash:cash.reduce((s,x)=>s+(x.kind==='in'?x.amount:-x.amount),0),grossProfit30:a?.profit||0})}
+  if(g.role==='Finance'){const cash=await readJSON(env,invite.scope+'cash.json',[]);Object.assign(report,{netCash:cashNet(cash),grossProfit30:a?.profit||0})}
   return json({report});
  }
  return null;
